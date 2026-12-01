@@ -178,13 +178,8 @@ body {
 .visor-docx .docx-wrapper > section.docx {
   box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
   margin: 0 auto 16px !important;
-  max-width: 100%;
 }
 
-@media (max-width: 767px) {
-  .visor-docx .docx-wrapper > section.docx {
-    padding: 20px 16px !important;
-    min-height: 0 !important;
-    width: 100% !important;
-  }
+.visor-docx img {
+  image-rendering: auto;
 }
