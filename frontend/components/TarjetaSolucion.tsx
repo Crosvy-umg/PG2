@@ -1,11 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
+
+import dynamic from 'next/dynamic';
+
+const VisorDocumento = dynamic(() => import('./VisorDocumento'), { ssr: false });
 
 export interface Solucion {
   idSolucion: number;
   titulo: string;
   descripcion: string | null;
+  origen?: string;
   area: { idArea: number; nombre: string } | null;
   categoria: {
     idCategoria: number;
@@ -48,42 +53,33 @@ export function rutaSolucion(s: Solucion) {
 }
 
 /*
- * Abre el documento. Con sesión se descarga con el token
- * (Authorization); en el portal público se usa el enlace directo.
+ * Obtiene el archivo (con token si hay sesión).
  */
-export async function abrirSolucion(s: Solucion, publico: boolean) {
+export async function obtenerBlobSolucion(s: Solucion, publico: boolean) {
   const base = process.env.NEXT_PUBLIC_API_URL;
+  const token = publico ? null : localStorage.getItem('access_token');
 
-  if (publico) {
-    window.open(`${base}/publico/soluciones/${s.idSolucion}/archivo`, '_blank', 'noopener');
-    return;
-  }
-
-  const token = localStorage.getItem('access_token');
-  const ventana = s.tipoMime === 'application/pdf' ? window.open('', '_blank') : null;
-
-  const respuesta = await fetch(`${base}/soluciones/${s.idSolucion}/archivo`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const respuesta = await fetch(
+    `${base}/${publico ? 'publico/' : ''}soluciones/${s.idSolucion}/archivo`,
+    { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+  );
 
   if (!respuesta.ok) {
-    ventana?.close();
-    throw new Error('No fue posible abrir el documento.');
+    throw new Error('No fue posible obtener el documento.');
   }
 
-  const url = URL.createObjectURL(await respuesta.blob());
+  return respuesta.blob();
+}
 
-  if (ventana) {
-    ventana.location.href = url;
-  } else {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = s.nombreOriginal;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-
+export async function descargarSolucion(s: Solucion, publico: boolean) {
+  const blob = await obtenerBlobSolucion(s, publico);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = s.nombreOriginal;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
@@ -92,74 +88,88 @@ export default function TarjetaSolucion({
   publico = false,
   compacta = false,
   acciones,
+  accionVisor,
 }: {
   solucion: Solucion;
   publico?: boolean;
   compacta?: boolean;
-  acciones?: React.ReactNode;
+  acciones?: ReactNode;
+  /* Botón adicional dentro del visor (p. ej. Editar). */
+  accionVisor?: ReactNode;
 }) {
-  const [abriendo, setAbriendo] = useState(false);
-  const [error, setError] = useState('');
-  const tipo = tipoDocumento(solucion.tipoMime, solucion.nombreOriginal);
-
-  async function abrir() {
-    setAbriendo(true);
-    setError('');
-    try {
-      await abrirSolucion(solucion, publico);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No fue posible abrir el documento.');
-    } finally {
-      setAbriendo(false);
-    }
-  }
+  const [abierto, setAbierto] = useState(false);
+  const tipo =
+    solucion.origen === 'Editor'
+      ? { etiqueta: 'DOC', fondo: 'bg-indigo-50', texto: 'text-indigo-700' }
+      : tipoDocumento(solucion.tipoMime, solucion.nombreOriginal);
 
   return (
-    <div
-      className={`flex flex-wrap gap-3 rounded-2xl border bg-white transition sm:flex-nowrap sm:gap-4 ${
-        solucion.activo === false ? 'border-dashed border-slate-300 opacity-70' : 'border-slate-200/80 hover:shadow-md'
-      } ${compacta ? 'p-3' : 'p-5'}`}
-    >
-      <span
-        className={`flex shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${tipo.fondo} ${tipo.texto} ${
-          compacta ? 'h-10 w-10' : 'h-12 w-12'
-        }`}
+    <>
+      <div
+        className={`flex flex-wrap gap-3 rounded-2xl border bg-white transition sm:flex-nowrap sm:gap-4 ${
+          solucion.activo === false ? 'border-dashed border-slate-300 opacity-70' : 'border-slate-200/80 hover:shadow-md'
+        } ${compacta ? 'p-3' : 'p-5'}`}
       >
-        {tipo.etiqueta}
-      </span>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className={`font-semibold text-slate-900 ${compacta ? 'text-sm' : ''}`}>{solucion.titulo}</p>
-          {solucion.activo === false && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">Archivada</span>
-          )}
-          {solucion.publica === false && solucion.activo !== false && (
-            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">Solo interna</span>
-          )}
-        </div>
-        <p className="mt-0.5 text-xs text-[#1F4697]">{rutaSolucion(solucion)}</p>
-        {!compacta && solucion.descripcion && (
-          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{solucion.descripcion}</p>
-        )}
-        <p className="mt-2 text-[11px] text-slate-400">
-          {solucion.nombreOriginal} · {formatearTamano(solucion.tamano)} · {solucion.descargas}{' '}
-          {solucion.descargas === 1 ? 'consulta' : 'consultas'}
-        </p>
-        {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
-        {acciones && <div className="mt-3 flex flex-wrap gap-2">{acciones}</div>}
-      </div>
-
-      <div className="w-full shrink-0 sm:w-auto">
         <button
           type="button"
-          onClick={abrir}
-          disabled={abriendo}
-          className="w-full rounded-lg bg-[#1F4697] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900 disabled:bg-slate-400 sm:w-auto"
+          onClick={() => setAbierto(true)}
+          className={`flex shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${tipo.fondo} ${tipo.texto} ${
+            compacta ? 'h-10 w-10' : 'h-12 w-12'
+          }`}
+          aria-label={`Ver ${solucion.titulo}`}
         >
-          {abriendo ? 'Abriendo…' : 'Ver documento'}
+          {tipo.etiqueta}
         </button>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAbierto(true)}
+              className={`text-left font-semibold text-slate-900 hover:text-[#1F4697] ${compacta ? 'text-sm' : ''}`}
+            >
+              {solucion.titulo}
+            </button>
+            {solucion.origen === 'Editor' && (
+              <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-indigo-700">Creado en el portal</span>
+            )}
+            {solucion.activo === false && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">Archivada</span>
+            )}
+            {solucion.publica === false && solucion.activo !== false && (
+              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">Solo interna</span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-[#1F4697]">{rutaSolucion(solucion)}</p>
+          {!compacta && solucion.descripcion && (
+            <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{solucion.descripcion}</p>
+          )}
+          <p className="mt-2 text-[11px] text-slate-400">
+            {solucion.nombreOriginal} · {formatearTamano(solucion.tamano)} · {solucion.descargas}{' '}
+            {solucion.descargas === 1 ? 'consulta' : 'consultas'}
+          </p>
+          {acciones && <div className="mt-3 flex flex-wrap gap-2">{acciones}</div>}
+        </div>
+
+        <div className="w-full shrink-0 sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setAbierto(true)}
+            className="w-full rounded-lg bg-[#1F4697] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900 sm:w-auto"
+          >
+            Ver documento
+          </button>
+        </div>
       </div>
-    </div>
+
+      {abierto && (
+        <VisorDocumento
+          solucion={solucion}
+          publico={publico}
+          onCerrar={() => setAbierto(false)}
+          accionExtra={accionVisor}
+        />
+      )}
+    </>
   );
 }

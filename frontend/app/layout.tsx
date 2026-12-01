@@ -13,13 +13,13 @@ const roboto = Roboto({
 });
 
 export const metadata: Metadata = {
-  title: 'Mesa de ayuda | Grupo Master',
+  title: 'Portal de Tickets | Grupo Master',
   description:
     'Plataforma de tickets de soporte de Grupo Master: IT, Mantenimiento, Créditos y Cobros y Mercadeo.',
-  applicationName: 'Mesa de ayuda',
+  applicationName: 'Portal de Tickets',
   appleWebApp: {
     capable: true,
-    title: 'Mesa de ayuda',
+    title: 'Portal de Tickets',
     statusBarStyle: 'default',
   },
   icons: {

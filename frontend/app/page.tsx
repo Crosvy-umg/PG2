@@ -114,16 +114,14 @@ export default function Home() {
             </p>
 
             <h1 className="text-5xl font-bold leading-tight text-white">
-              Mesa de
+              Portal de
               <br />
-              ayuda
+              Tickets
             </h1>
 
             <p className="mt-6 max-w-xl text-lg leading-8 text-blue-100">
               Registro, seguimiento y atención
-              de solicitudes de IT, Mantenimiento,
-              Créditos y Cobros y Mercadeo de
-              Grupo Master.
+              de solicitudes de Grupo Master.
             </p>
 
             <div className="mt-10 h-1 w-24 rounded-full bg-[#EC2328]" />
@@ -163,8 +161,8 @@ export default function Home() {
 
                 <p className="mt-2 text-sm leading-6 text-[#61605E]">
                   Ingrese sus credenciales
-                  para acceder a la mesa de
-                  ayuda de Grupo Master.
+                  para acceder al Portal de
+                  Tickets de Grupo Master.
                 </p>
               </div>
 

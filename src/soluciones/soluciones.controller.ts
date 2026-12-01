@@ -25,7 +25,11 @@ import { createReadStream, existsSync } from 'fs';
 import { resolve } from 'path';
 
 import { SolucionesService } from './soluciones.service';
-import { CreateSolucionDto, UpdateSolucionDto } from './dto/solucion.dto';
+import {
+  CreateSolucionDto,
+  ReemplazarDocumentoDto,
+  UpdateSolucionDto,
+} from './dto/solucion.dto';
 import { opcionesDocumentoSolucion } from './soluciones.config';
 
 import { JwtAuthGuard } from '../auth/auth.guard';
@@ -105,6 +109,30 @@ export class SolucionesController {
     return this.solucionesService.actualizar(idSolucion, dto);
   }
 
+  @Patch(':id/documento')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  @UseInterceptors(FileInterceptor('archivo', opcionesDocumentoSolucion))
+  reemplazar(
+    @Param('id', ParseIntPipe) idSolucion: number,
+    @Body() dto: ReemplazarDocumentoDto,
+    @UploadedFile() archivo: Express.Multer.File,
+  ) {
+    return this.solucionesService.reemplazarDocumento(idSolucion, dto, archivo);
+  }
+
+  @Get(':id/contenido')
+  @UseGuards(JwtAuthGuard)
+  contenido(
+    @Param('id', ParseIntPipe) idSolucion: number,
+    @Req() request: any,
+  ) {
+    return this.solucionesService.contenido(
+      idSolucion,
+      !esAgente(request.user.rol),
+    );
+  }
+
   @Get(':id/archivo')
   @UseGuards(JwtAuthGuard)
   async descargar(
@@ -152,12 +180,18 @@ export class SolucionesPublicoController {
             padre: s.categoria.padre ? { nombre: s.categoria.padre.nombre } : null,
           }
         : null,
+      origen: s.origen,
       nombreOriginal: s.nombreOriginal,
       tipoMime: s.tipoMime,
       tamano: s.tamano,
       descargas: s.descargas,
       fechaActualizacion: s.fechaActualizacion,
     }));
+  }
+
+  @Get(':id/contenido')
+  contenido(@Param('id', ParseIntPipe) idSolucion: number) {
+    return this.solucionesService.contenido(idSolucion, true);
   }
 
   @Get(':id/archivo')

@@ -51,6 +51,51 @@ export class CreateSolucionDto {
   @Transform(aBooleano)
   @IsBoolean()
   publica?: boolean;
+
+  /* HTML del editor (solo documentos creados en el sitio). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(25 * 1024 * 1024)
+  contenidoHtml?: string;
+}
+
+/*
+ * Reemplazo del documento (nueva versión desde el editor
+ * o un archivo nuevo). Los demás campos son opcionales.
+ */
+export class ReemplazarDocumentoDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  titulo?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000)
+  descripcion?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idArea?: number;
+
+  @IsOptional()
+  @Transform(aNumeroONull)
+  @IsInt()
+  @Min(1)
+  idCategoria?: number | null;
+
+  @IsOptional()
+  @Transform(aBooleano)
+  @IsBoolean()
+  publica?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(25 * 1024 * 1024)
+  contenidoHtml?: string;
 }
 
 export class UpdateSolucionDto {

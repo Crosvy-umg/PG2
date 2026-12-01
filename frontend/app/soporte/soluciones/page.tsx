@@ -74,7 +74,7 @@ export default function SolucionesPublicasPage() {
 
       <section className="bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] text-white">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
-          <p className="text-sm font-semibold text-blue-100">Mesa de ayuda · Grupo Master</p>
+          <p className="text-sm font-semibold text-blue-100">Portal de Tickets · Grupo Master</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-4xl">¿En qué le podemos ayudar?</h1>
           <p className="mt-2 max-w-2xl text-sm text-blue-100 sm:text-base">
             Busque una solución entre nuestras guías. Si no la encuentra, cree un ticket y le daremos seguimiento.

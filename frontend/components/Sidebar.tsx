@@ -223,7 +223,7 @@ export default function Sidebar({
             />
             {!angosto && (
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900">Mesa de ayuda</p>
+                <p className="truncate text-sm font-bold text-slate-900">Portal de Tickets</p>
                 <p className="truncate text-xs text-[#61605E]">Grupo Master</p>
               </div>
             )}

@@ -40,6 +40,8 @@ export const opcionesDocumentoSolucion: MulterOptions = {
   limits: {
     fileSize: 20 * 1024 * 1024,
     files: 1,
+    /* El HTML del editor puede incluir imágenes. */
+    fieldSize: 25 * 1024 * 1024,
   },
   fileFilter: (_req, file, callback) => {
     if (!TIPOS_PERMITIDOS.includes(file.mimetype)) {

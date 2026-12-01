@@ -27,6 +27,14 @@ export class Solucion {
   @Column({ type: 'text', nullable: true })
   descripcion: string | null;
 
+  /* 'Archivo' (subido) o 'Editor' (creado en el sitio). */
+  @Column({ type: 'varchar', length: 20, default: 'Archivo' })
+  origen: string;
+
+  /* Contenido editable de los documentos creados en el sitio. */
+  @Column({ type: 'longtext', nullable: true, select: false })
+  contenidoHtml: string | null;
+
   @Column({ type: 'int' })
   idArea: number;
 

@@ -7,8 +7,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/Tickets/',
-    name: 'Mesa de ayuda · Grupo Master',
-    short_name: 'Mesa de ayuda',
+    name: 'Portal de Tickets · Grupo Master',
+    short_name: 'Portal de Tickets',
     description:
       'Tickets de soporte de IT, Mantenimiento, Créditos y Cobros y Mercadeo.',
     start_url: '/Tickets/dashboard',

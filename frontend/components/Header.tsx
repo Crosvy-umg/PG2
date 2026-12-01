@@ -361,7 +361,7 @@ export default function Header({
 
           <div className="hidden border-l border-slate-200 pl-4 xl:block">
             <p className="font-semibold text-slate-900">
-              Mesa de ayuda
+              Portal de Tickets
             </p>
 
             <p className="text-xs text-slate-500">

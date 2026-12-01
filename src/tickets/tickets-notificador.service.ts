@@ -170,7 +170,7 @@ export class TicketsNotificadorService {
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
       <tr>
         <td style="background:#1F4697;padding:20px 24px;color:#ffffff;">
-          <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.85;">Mesa de ayuda · Grupo Master</div>
+          <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.85;">Portal de Tickets · Grupo Master</div>
           <div style="font-size:20px;font-weight:600;margin-top:4px;">${escaparHtml(opciones.titulo)}</div>
         </td>
       </tr>

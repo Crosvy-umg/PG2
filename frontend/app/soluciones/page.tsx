@@ -21,6 +21,8 @@ import TarjetaSolucion, {
 
 import type { NodoArea } from '../../components/SelectorCategoria';
 
+import CreadorSolucion from '../../components/CreadorSolucion';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -56,6 +58,8 @@ export default function SolucionesPage() {
 
   /* Formulario de carga */
   const [mostrarForm, setMostrarForm] = useState(false);
+  /* Editor: null = cerrado, 'nuevo' o la solución a editar */
+  const [editor, setEditor] = useState<'nuevo' | Solucion | null>(null);
   const [titulo, setTitulo] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [idAreaForm, setIdAreaForm] = useState('');
@@ -274,13 +278,28 @@ export default function SolucionesPage() {
               </p>
             </div>
             {esAgente && (
-              <button
-                type="button"
-                onClick={() => setMostrarForm((v) => !v)}
-                className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#1F4697] shadow transition hover:bg-blue-50"
-              >
-                {mostrarForm ? 'Cerrar' : '+ Subir solución'}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditor('nuevo');
+                    setMostrarForm(false);
+                  }}
+                  className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#1F4697] shadow transition hover:bg-blue-50"
+                >
+                  + Crear documento
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMostrarForm((v) => !v);
+                    setEditor(null);
+                  }}
+                  className="rounded-xl bg-white/10 px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/20"
+                >
+                  {mostrarForm ? 'Cerrar' : 'Subir archivo'}
+                </button>
+              </div>
             )}
           </div>
 
@@ -307,6 +326,23 @@ export default function SolucionesPage() {
           >
             {error || mensaje}
           </div>
+        )}
+
+        {/* Editor de documentos */}
+        {esAgente && editor && (
+          <CreadorSolucion
+            key={editor === 'nuevo' ? 'nuevo' : editor.idSolucion}
+            arbol={arbol}
+            existente={editor === 'nuevo' ? null : editor}
+            onCancelar={() => setEditor(null)}
+            onGuardado={async (texto) => {
+              setEditor(null);
+              setError('');
+              setMensaje(texto);
+              await cargarSoluciones(verArchivadas);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         )}
 
         {/* Formulario de carga */}
@@ -401,6 +437,8 @@ export default function SolucionesPage() {
           </form>
         )}
 
+        {!editor && (
+        <>
         {/* Filtros */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
@@ -446,7 +484,7 @@ export default function SolucionesPage() {
               {soluciones.length === 0 ? 'Aún no hay soluciones publicadas' : 'No encontramos soluciones con esa búsqueda'}
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              {esAgente ? 'Suba la primera con el botón “Subir solución”.' : '¿No encontró lo que buscaba? Cree un ticket y lo atenderemos.'}
+              {esAgente ? 'Cree la primera con “Crear documento” o suba un archivo.' : '¿No encontró lo que buscaba? Cree un ticket y lo atenderemos.'}
             </p>
             {!esAgente && (
               <button type="button" onClick={() => router.push('/tickets/nuevo')} className="mt-4 rounded-lg bg-[#EC2328] px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
@@ -460,9 +498,35 @@ export default function SolucionesPage() {
               <TarjetaSolucion
                 key={s.idSolucion}
                 solucion={s}
+                accionVisor={
+                  esAgente && s.origen === 'Editor' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditor(s);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="rounded-lg bg-[#1F4697] px-3 py-2 text-xs font-semibold text-white"
+                    >
+                      Editar
+                    </button>
+                  ) : undefined
+                }
                 acciones={
                   esAgente ? (
                     <>
+                      {s.origen === 'Editor' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditor(s);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="rounded-lg border border-[#1F4697] px-2.5 py-1 text-xs font-semibold text-[#1F4697] hover:bg-blue-50"
+                        >
+                          Editar
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={procesando === s.idSolucion}
@@ -485,6 +549,8 @@ export default function SolucionesPage() {
               />
             ))}
           </div>
+        )}
+        </>
         )}
       </section>
     </AppShell>

@@ -11,7 +11,11 @@ import { Brackets, Repository } from 'typeorm';
 import { unlink } from 'fs/promises';
 
 import { Solucion } from './entities/solucion.entity';
-import { CreateSolucionDto, UpdateSolucionDto } from './dto/solucion.dto';
+import {
+  CreateSolucionDto,
+  ReemplazarDocumentoDto,
+  UpdateSolucionDto,
+} from './dto/solucion.dto';
 import { Categoria } from '../categorias/entities/categoria.entity';
 import { Area } from '../areas/entities/area.entity';
 
@@ -160,6 +164,8 @@ export class SolucionesService {
         activo: true,
         descargas: 0,
         idUsuario,
+        origen: dto.contenidoHtml ? 'Editor' : 'Archivo',
+        contenidoHtml: dto.contenidoHtml || null,
       }),
     );
 
@@ -202,6 +208,94 @@ export class SolucionesService {
       publica: dto.publica ?? solucion.publica,
       activo: dto.activo ?? solucion.activo,
     });
+
+    return this.obtener(idSolucion);
+  }
+
+  /*
+   * Contenido HTML de un documento creado en el sitio.
+   */
+  async contenido(idSolucion: number, soloPublicas: boolean) {
+    const solucion = await this.solucionRepository.findOne({
+      where: { idSolucion },
+      select: {
+        idSolucion: true,
+        contenidoHtml: true,
+        publica: true,
+        activo: true,
+      },
+    });
+
+    if (!solucion || (soloPublicas && (!solucion.publica || !solucion.activo))) {
+      throw new NotFoundException('La solución no existe');
+    }
+
+    return { idSolucion, contenidoHtml: solucion.contenidoHtml };
+  }
+
+  /*
+   * Nueva versión del documento (desde el editor o un archivo).
+   */
+  async reemplazarDocumento(
+    idSolucion: number,
+    dto: ReemplazarDocumentoDto,
+    archivo: Express.Multer.File | undefined,
+  ) {
+    if (!archivo) {
+      throw new BadRequestException('Adjunte el documento.');
+    }
+
+    const actual = await this.solucionRepository.findOne({
+      where: { idSolucion },
+      select: {
+        idSolucion: true,
+        idArea: true,
+        idCategoria: true,
+        ruta: true,
+        titulo: true,
+        descripcion: true,
+        publica: true,
+      },
+    });
+
+    if (!actual) {
+      await unlink(archivo.path).catch(() => undefined);
+      throw new NotFoundException('La solución no existe');
+    }
+
+    const idArea = dto.idArea ?? actual.idArea;
+    const idCategoria =
+      dto.idCategoria !== undefined ? dto.idCategoria : actual.idCategoria;
+
+    try {
+      await this.validarClasificacion(idArea, idCategoria);
+    } catch (error) {
+      await unlink(archivo.path).catch(() => undefined);
+      throw error;
+    }
+
+    await this.solucionRepository.update(idSolucion, {
+      titulo: dto.titulo?.trim() || actual.titulo,
+      descripcion:
+        dto.descripcion !== undefined
+          ? dto.descripcion.trim() || null
+          : actual.descripcion,
+      idArea,
+      idCategoria: idCategoria ?? null,
+      publica: dto.publica ?? actual.publica,
+      nombreOriginal: archivo.originalname,
+      nombreArchivo: archivo.filename,
+      tipoMime: archivo.mimetype,
+      tamano: archivo.size,
+      ruta: archivo.path.replace(/\\/g, '/'),
+      origen: dto.contenidoHtml ? 'Editor' : 'Archivo',
+      contenidoHtml: dto.contenidoHtml || null,
+    });
+
+    /* Borra la versión anterior del disco. */
+    if (actual.ruta) {
+      await unlink(actual.ruta).catch(() => undefined);
+    }
 
     return this.obtener(idSolucion);
   }

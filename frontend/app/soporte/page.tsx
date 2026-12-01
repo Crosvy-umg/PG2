@@ -188,7 +188,7 @@ export default function SoportePublicoPage() {
 
       <section className="mx-auto max-w-3xl px-4 py-8">
         <p className="mb-1 text-sm font-semibold text-[#EC2328]">
-          Mesa de ayuda
+          Portal de Tickets
         </p>
         <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
           Nuevo ticket de soporte
