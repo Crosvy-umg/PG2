@@ -64,9 +64,6 @@ export default function NuevoTicketPage() {
   const [descripcion, setDescripcion] =
     useState('');
 
-  const [impacto, setImpacto] =
-    useState('');
-
   const [urgencia, setUrgencia] =
     useState('');
 
@@ -286,7 +283,6 @@ export default function NuevoTicketPage() {
     if (
       !titulo.trim() ||
       !descripcion.trim() ||
-      !impacto ||
       !urgencia ||
       !idCategoria
     ) {
@@ -328,8 +324,6 @@ export default function NuevoTicketPage() {
 
             descripcion:
               descripcion.trim(),
-
-            impacto,
 
             urgencia,
 
@@ -452,7 +446,6 @@ export default function NuevoTicketPage() {
 
       setTitulo('');
       setDescripcion('');
-      setImpacto('');
       setUrgencia('');
       setIdCategoria('');
       setClaveSelector((k) => k + 1);
@@ -664,44 +657,6 @@ export default function NuevoTicketPage() {
 
               <div className="grid gap-5 md:grid-cols-2">
 
-                {/* IMPACTO */}
-
-                <div>
-                  <label
-                    htmlFor="impacto"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Impacto
-                  </label>
-
-                  <select
-                    id="impacto"
-                    value={impacto}
-                    onChange={(event) =>
-                      setImpacto(
-                        event.target.value,
-                      )
-                    }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
-                  >
-                    <option value="">
-                      Seleccione el impacto
-                    </option>
-
-                    <option value="Bajo">
-                      Bajo
-                    </option>
-
-                    <option value="Medio">
-                      Medio
-                    </option>
-
-                    <option value="Alto">
-                      Alto
-                    </option>
-                  </select>
-                </div>
-
                 {/* URGENCIA */}
 
                 <div>
@@ -812,7 +767,7 @@ export default function NuevoTicketPage() {
 
               <p className="mt-2 text-sm leading-6 text-[#61605E]">
                 Describa claramente el problema y seleccione
-                la categoría, impacto y urgencia que mejor
+                la categoría y la urgencia que mejor
                 correspondan.
               </p>
             </div>

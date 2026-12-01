@@ -470,17 +470,6 @@ export default function TicketsDisponiblesPage() {
                           </p>
                         </div>
 
-                        <div>
-                          <p className="text-xs font-semibold uppercase text-slate-400">
-                            Impacto
-                          </p>
-
-                          <p className="mt-1 font-medium text-slate-700">
-                            {
-                              ticket.impacto
-                            }
-                          </p>
-                        </div>
 
                         <div>
                           <p className="text-xs font-semibold uppercase text-slate-400">

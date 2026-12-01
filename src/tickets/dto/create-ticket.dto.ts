@@ -1,6 +1,7 @@
 import {
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MaxLength,
   Min,
@@ -16,10 +17,11 @@ export class CreateTicketDto {
   @IsNotEmpty()
   descripcion: string;
 
+  /* Ya no se pide en el formulario; se conserva por compatibilidad. */
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(50)
-  impacto: string;
+  impacto?: string;
 
   @IsString()
   @IsNotEmpty()

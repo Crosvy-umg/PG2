@@ -223,7 +223,7 @@ export class TicketsService {
     const ticketGuardado = await this.guardarConCodigo({
       titulo: createTicketDto.titulo,
       descripcion: createTicketDto.descripcion,
-      impacto: createTicketDto.impacto,
+      impacto: createTicketDto.impacto ?? 'No aplica',
       urgencia: createTicketDto.urgencia,
       idSolicitante,
       correoSolicitante: null,

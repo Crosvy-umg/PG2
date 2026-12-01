@@ -656,17 +656,6 @@ export default function GestionTicketsPage() {
                             </p>
                           </div>
 
-                          <div className="rounded-lg bg-slate-50 px-4 py-3">
-                            <p className="text-xs text-[#61605E]">
-                              Impacto
-                            </p>
-
-                            <p className="mt-1 font-semibold text-slate-900">
-                              {
-                                ticket.impacto
-                              }
-                            </p>
-                          </div>
 
                           <div className="rounded-lg bg-slate-50 px-4 py-3">
                             <p className="text-xs text-[#61605E]">
