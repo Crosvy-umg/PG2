@@ -110,6 +110,11 @@ export default function UsuariosPage() {
   const [errorClave, setErrorClave] = useState('');
   const [guardandoClave, setGuardandoClave] = useState(false);
 
+  const [usuarioNombre, setUsuarioNombre] = useState<Usuario | null>(null);
+  const [nombreNuevo, setNombreNuevo] = useState('');
+  const [errorNombre, setErrorNombre] = useState('');
+  const [guardandoNombre, setGuardandoNombre] = useState(false);
+
   const [guardandoRol, setGuardandoRol] =
     useState<number | null>(null);
 
@@ -501,6 +506,84 @@ export default function UsuariosPage() {
     }
   }
 
+  function abrirCambioNombre(usuario: Usuario) {
+    setUsuarioNombre(usuario);
+    setNombreNuevo(usuario.usuario);
+    setErrorNombre('');
+  }
+
+  async function guardarNombre() {
+    if (!usuarioNombre) return;
+
+    const nuevo = nombreNuevo.trim();
+
+    if (nuevo.length < 3) {
+      setErrorNombre('El nombre de usuario debe tener al menos 3 caracteres.');
+      return;
+    }
+
+    if (/\s/.test(nuevo)) {
+      setErrorNombre('El nombre de usuario no puede contener espacios.');
+      return;
+    }
+
+    if (nuevo === usuarioNombre.usuario) {
+      setUsuarioNombre(null);
+      return;
+    }
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setGuardandoNombre(true);
+    setErrorNombre('');
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/usuarios/${usuarioNombre.id}/usuario`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ usuario: nuevo }),
+        },
+      );
+
+      const data = await respuesta.json().catch(() => null);
+
+      if (!respuesta.ok) {
+        setErrorNombre(
+          Array.isArray(data?.message)
+            ? data.message.join(', ')
+            : data?.message ?? 'No fue posible cambiar el nombre de usuario.',
+        );
+        return;
+      }
+
+      const esPropia = perfil?.sub === usuarioNombre.id;
+
+      setUsuarios((lista) =>
+        lista.map((u) => (u.id === usuarioNombre.id ? { ...u, usuario: data?.usuario ?? nuevo } : u)),
+      );
+      setMensaje(
+        esPropia
+          ? `Su nombre de usuario ahora es ${nuevo}. Úselo la próxima vez que inicie sesión.`
+          : `El usuario ${usuarioNombre.usuario} ahora se llama ${nuevo}. Debe usar el nombre nuevo para iniciar sesión.`,
+      );
+      setError('');
+      setUsuarioNombre(null);
+    } catch {
+      setErrorNombre('No fue posible conectar con el servidor.');
+    } finally {
+      setGuardandoNombre(false);
+    }
+  }
+
   function abrirCambioClave(usuario: Usuario) {
     setUsuarioClave(usuario);
     setNuevaClave('');
@@ -791,6 +874,61 @@ export default function UsuariosPage() {
   return (
     <AppShell perfil={perfil}>
       {dialogoConfirmacion}
+
+      {usuarioNombre && (
+        <Dialogo
+          titulo="Cambiar nombre de usuario"
+          onCerrar={() => !guardandoNombre && setUsuarioNombre(null)}
+          pie={
+            <>
+              <button
+                type="button"
+                onClick={() => setUsuarioNombre(null)}
+                disabled={guardandoNombre}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={guardarNombre}
+                disabled={guardandoNombre}
+                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+              >
+                {guardandoNombre ? 'Guardando…' : 'Guardar'}
+              </button>
+            </>
+          }
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarNombre();
+            }}
+            className="space-y-3"
+          >
+            <p className="text-sm text-slate-600">
+              El usuario deberá usar el nombre nuevo para iniciar sesión. Su contraseña, rol, área y tickets no cambian.
+            </p>
+            <div>
+              <label htmlFor="nombreUsuarioNuevo" className="mb-1 block text-sm font-semibold text-slate-700">
+                Nombre de usuario
+              </label>
+              <input
+                id="nombreUsuarioNuevo"
+                autoFocus
+                autoComplete="off"
+                value={nombreNuevo}
+                onChange={(e) => setNombreNuevo(e.target.value)}
+                maxLength={100}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+            {errorNombre && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorNombre}</p>}
+            <button type="submit" className="hidden" />
+          </form>
+        </Dialogo>
+      )}
 
       {usuarioClave && (
         <Dialogo
@@ -1153,6 +1291,18 @@ export default function UsuariosPage() {
                                 {
                                   usuario.usuario
                                 }
+
+                                <button
+                                  type="button"
+                                  onClick={() => abrirCambioNombre(usuario)}
+                                  title="Cambiar nombre de usuario"
+                                  aria-label={`Cambiar nombre de usuario de ${usuario.usuario}`}
+                                  className="ml-1.5 inline-flex h-6 w-6 items-center justify-center rounded-md align-middle text-slate-400 transition hover:bg-blue-50 hover:text-[#1F4697]"
+                                >
+                                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
+                                    <path d="M13.586 3.586a2 2 0 1 1 2.828 2.828l-.793.793-2.828-2.828.793-.793ZM11.379 5.793 3 14.172V17h2.828l8.38-8.379-2.83-2.828Z" />
+                                  </svg>
+                                </button>
 
                                 {esCuentaActual && (
                                   <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-[#1F4697]">

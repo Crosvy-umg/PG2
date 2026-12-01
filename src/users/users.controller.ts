@@ -13,6 +13,7 @@ import {
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
+import { UpdateUserNombreDto } from './dto/update-user-nombre.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
 import { UpdateUserAreaDto } from './dto/update-user-area.dto';
 import { UpdateUserPasswordDto } from './dto/update-user-password.dto';
@@ -55,6 +56,16 @@ export class UsersController {
   @Roles('Administrador')
   findAll() {
     return this.usersService.findAll();
+  }
+
+  @Patch(':id/usuario')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  cambiarNombreUsuario(
+    @Param('id', ParseIntPipe) idUsuario: number,
+    @Body() dto: UpdateUserNombreDto,
+  ) {
+    return this.usersService.cambiarNombreUsuario(idUsuario, dto);
   }
 
   @Patch(':id/correo')

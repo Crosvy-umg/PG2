@@ -11,6 +11,7 @@ import * as bcrypt from 'bcrypt';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
+import { UpdateUserNombreDto } from './dto/update-user-nombre.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
 import { UpdateUserAreaDto } from './dto/update-user-area.dto';
 import { UpdateUserPasswordDto } from './dto/update-user-password.dto';
@@ -237,6 +238,31 @@ export class UsersService {
         rol: true,
       },
     });
+  }
+
+  async cambiarNombreUsuario(idUsuario: number, dto: UpdateUserNombreDto) {
+    const usuario = await this.userRepository.findOne({ where: { id: idUsuario } });
+
+    if (!usuario) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    const nuevo = dto.usuario.trim();
+
+    const repetido = await this.userRepository
+      .createQueryBuilder('u')
+      .where('LOWER(u.usuario) = LOWER(:nuevo)', { nuevo })
+      .andWhere('u.id <> :id', { id: idUsuario })
+      .getCount();
+
+    if (repetido) {
+      throw new BadRequestException(`Ya existe un usuario llamado ${nuevo}`);
+    }
+
+    usuario.usuario = nuevo;
+    await this.userRepository.save(usuario);
+
+    return { id: usuario.id, usuario: usuario.usuario };
   }
 
   async actualizarCorreo(
