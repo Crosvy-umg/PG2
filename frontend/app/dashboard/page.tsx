@@ -406,8 +406,8 @@ function GraficaTendencia({
 
         {[0, 1, 2, 3, 4].map((k) => (
           <g key={k}>
-            <line x1={M.izq} x2={W - M.der} y1={y(k * paso)} y2={y(k * paso)} stroke={k === 0 ? '#cbd5e1' : '#eef2f6'} strokeWidth={1} />
-            <text x={M.izq - 6} y={y(k * paso) + 3} textAnchor="end" fontSize={10} fill="#94a3b8">
+            <line x1={M.izq} x2={W - M.der} y1={y(k * paso)} y2={y(k * paso)} strokeWidth={1} style={{ stroke: k === 0 ? 'var(--grafico-eje)' : 'var(--grafico-rejilla)' }} />
+            <text x={M.izq - 6} y={y(k * paso) + 3} textAnchor="end" fontSize={10} style={{ fill: 'var(--grafico-texto)' }}>
               {k * paso}
             </text>
           </g>
@@ -415,7 +415,7 @@ function GraficaTendencia({
 
         {dias.map((dia, i) =>
           i % 5 === (dias.length - 1) % 5 ? (
-            <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={10} fill="#94a3b8">
+            <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={10} style={{ fill: 'var(--grafico-texto)' }}>
               {dia.etiqueta}
             </text>
           ) : null,
@@ -428,9 +428,9 @@ function GraficaTendencia({
 
         {hover !== null && d && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={M.sup} y2={y(0)} stroke="#94a3b8" strokeDasharray="3 3" />
-            <circle cx={x(hover)} cy={y(d.creados)} r={4.5} fill={COLOR_CREADOS} stroke="#fff" strokeWidth={2} />
-            <circle cx={x(hover)} cy={y(d.resueltos)} r={4.5} fill={COLOR_RESUELTOS} stroke="#fff" strokeWidth={2} />
+            <line x1={x(hover)} x2={x(hover)} y1={M.sup} y2={y(0)} strokeDasharray="3 3" style={{ stroke: 'var(--grafico-texto)' }} />
+            <circle cx={x(hover)} cy={y(d.creados)} r={4.5} fill={COLOR_CREADOS} strokeWidth={2} style={{ stroke: 'var(--grafico-fondo)' }} />
+            <circle cx={x(hover)} cy={y(d.resueltos)} r={4.5} fill={COLOR_RESUELTOS} strokeWidth={2} style={{ stroke: 'var(--grafico-fondo)' }} />
           </g>
         )}
       </svg>
@@ -480,7 +480,7 @@ function DonaEstados({
     <div className="flex flex-col items-center gap-6 sm:flex-row lg:flex-col xl:flex-row">
       <div className="relative h-44 w-44 shrink-0">
         <svg viewBox="0 0 180 180" className="h-full w-full -rotate-90" role="img" aria-label="Tickets por estado">
-          <circle cx="90" cy="90" r={R} fill="none" stroke="#f1f5f9" strokeWidth={18} />
+          <circle cx="90" cy="90" r={R} fill="none" strokeWidth={18} style={{ stroke: 'var(--grafico-pista)' }} />
           {total > 0 &&
             visibles.map((c) => {
               const largo = (c.cantidad / total) * C;

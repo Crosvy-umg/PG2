@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirmacion } from './DialogoConfirmacion';
 import SelectorAlcance from './SelectorAlcance';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -65,6 +66,8 @@ export default function CreadorSolucion({
   onGuardado: (mensaje: string) => void | Promise<void>;
   onCancelar: () => void;
 }) {
+  const [confirmar, dialogoConfirmacion] = useConfirmacion();
+
   const editando = !!existente;
 
   const [titulo, setTitulo] = useState(existente?.titulo ?? '');
@@ -216,8 +219,14 @@ export default function CreadorSolucion({
     }
   }
 
-  function descartarBorrador() {
-    if (!window.confirm('¿Descartar el borrador y empezar un documento nuevo?')) return;
+  async function descartarBorrador() {
+    const aceptado = await confirmar({
+      titulo: '¿Descartar el borrador?',
+      mensaje: 'Se perderá lo escrito y empezará un documento nuevo.',
+      textoConfirmar: 'Descartar',
+      peligro: true,
+    });
+    if (!aceptado) return;
     try {
       localStorage.removeItem(CLAVE_BORRADOR);
     } catch {
@@ -243,6 +252,7 @@ export default function CreadorSolucion({
 
   return (
     <div className="mt-6 space-y-4">
+      {dialogoConfirmacion}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">{editando ? 'Editar documento' : 'Crear documento'}</h2>

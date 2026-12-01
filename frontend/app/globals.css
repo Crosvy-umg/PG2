@@ -1,8 +1,29 @@
 @import "tailwindcss";
+@import "./tema-oscuro.css";
+
+/* Clases dark: de Tailwind siguen a <html class="dark"> (botón de tema). */
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* Gráficas (cambian con el modo oscuro) */
+  --grafico-fondo: #ffffff;
+  --grafico-rejilla: #eef2f6;
+  --grafico-eje: #cbd5e1;
+  --grafico-texto: #94a3b8;
+  --grafico-pista: #f1f5f9;
+  --grafico-titulo: #0f172a;
+}
+
+html.dark {
+  --grafico-fondo: #111a2e;
+  --grafico-rejilla: #1f2b44;
+  --grafico-eje: #36465f;
+  --grafico-texto: #7c8ba1;
+  --grafico-pista: #1b2740;
+  --grafico-titulo: #f1f5f9;
 }
 
 @theme inline {
@@ -182,4 +203,38 @@ body {
 
 .visor-docx img {
   image-rendering: auto;
+}
+
+/* Modo oscuro de los documentos creados en el portal */
+html.dark .contenido-doc {
+  color: #e2e8f0;
+}
+
+html.dark .contenido-doc h1,
+html.dark .contenido-doc h2,
+html.dark .contenido-doc a {
+  color: #8fb3f5;
+}
+
+html.dark .contenido-doc blockquote {
+  background: #162036;
+  border-left-color: #36465f;
+  color: #b6c2d3;
+}
+
+html.dark .contenido-doc code {
+  background: #1b2740;
+}
+
+html.dark .contenido-doc img,
+html.dark .contenido-doc hr,
+html.dark .contenido-doc th,
+html.dark .contenido-doc td {
+  border-color: #2a3852;
+}
+
+/* Transición suave al cambiar de tema */
+html.cambiando-tema,
+html.cambiando-tema * {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
 }

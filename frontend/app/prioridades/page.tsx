@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirmacion } from '@/components/DialogoConfirmacion';
 import {
   FormEvent,
   useCallback,
@@ -28,6 +29,8 @@ interface Prioridad {
 }
 
 export default function PrioridadesPage() {
+  const [confirmar, dialogoConfirmacion] = useConfirmacion();
+
   const router = useRouter();
 
   const [perfil, setPerfil] =
@@ -381,10 +384,12 @@ export default function PrioridadesPage() {
         ? 'activar'
         : 'desactivar';
 
-    const confirmado =
-      window.confirm(
-        `¿Está seguro de ${accion} la prioridad ${prioridad.nombre}?`,
-      );
+    const confirmado = await confirmar({
+      titulo: `¿${accion[0].toUpperCase()}${accion.slice(1)} la prioridad?`,
+      mensaje: `Se va a ${accion} la prioridad ${prioridad.nombre}.`,
+      textoConfirmar: accion[0].toUpperCase() + accion.slice(1),
+      peligro: !nuevoEstado,
+    });
 
     if (!confirmado) {
       return;
@@ -495,6 +500,7 @@ export default function PrioridadesPage() {
 
   return (
     <AppShell perfil={perfil}>
+      {dialogoConfirmacion}
       <section className="mx-auto w-full max-w-6xl px-6 py-8 lg:px-8">
         <div className="mb-6">
           <p className="text-sm font-semibold text-red-600">

@@ -4,6 +4,7 @@ import { Roboto } from 'next/font/google';
 import './globals.css';
 
 import RegistroApp from '../components/RegistroApp';
+import { SCRIPT_TEMA } from '../components/BotonTema';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -47,7 +48,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={roboto.variable}>
+    <html lang="es" className={roboto.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className={`${roboto.className} min-h-screen antialiased`}>
         <RegistroApp />
         {children}

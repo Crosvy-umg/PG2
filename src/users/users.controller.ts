@@ -15,6 +15,8 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
 import { UpdateUserAreaDto } from './dto/update-user-area.dto';
+import { UpdateUserPasswordDto } from './dto/update-user-password.dto';
+import { UpdateUserRolDto } from './dto/update-user-rol.dto';
 
 import { JwtAuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -79,6 +81,27 @@ export class UsersController {
     @Body() dto: UpdateUserAreaDto,
   ) {
     return this.usersService.actualizarArea(idUsuario, dto);
+  }
+
+  @Patch(':id/contrasenia')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  cambiarContrasenia(
+    @Param('id', ParseIntPipe) idUsuario: number,
+    @Body() dto: UpdateUserPasswordDto,
+  ) {
+    return this.usersService.cambiarContrasenia(idUsuario, dto);
+  }
+
+  @Patch(':id/rol')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  cambiarRol(
+    @Param('id', ParseIntPipe) idUsuario: number,
+    @Body() dto: UpdateUserRolDto,
+    @Req() request: any,
+  ) {
+    return this.usersService.cambiarRol(idUsuario, dto, Number(request.user.sub));
   }
 
   @Patch(':id/estado')

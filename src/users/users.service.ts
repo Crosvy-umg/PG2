@@ -13,6 +13,8 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
 import { UpdateUserAreaDto } from './dto/update-user-area.dto';
+import { UpdateUserPasswordDto } from './dto/update-user-password.dto';
+import { UpdateUserRolDto } from './dto/update-user-rol.dto';
 import { Area } from '../areas/entities/area.entity';
 import { IDS_ROLES_AGENTE } from '../common/roles.constants';
 
@@ -122,6 +124,49 @@ export class UsersService {
         usuario: 'ASC',
       },
     });
+  }
+
+  /*
+   * El administrador asigna una nueva contraseña.
+   */
+  async cambiarContrasenia(idUsuario: number, dto: UpdateUserPasswordDto) {
+    const existe = await this.userRepository.count({ where: { id: idUsuario } });
+
+    if (!existe) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    await this.userRepository.update(idUsuario, {
+      contrasenia: await bcrypt.hash(dto.contrasenia, 10),
+    });
+
+    return { id: idUsuario, actualizado: true };
+  }
+
+  /*
+   * Cambia el rol. El administrador no puede quitarse
+   * su propio rol para no quedarse sin acceso.
+   */
+  async cambiarRol(
+    idUsuario: number,
+    dto: UpdateUserRolDto,
+    idAdministrador: number,
+  ) {
+    const usuario = await this.userRepository.findOne({
+      where: { id: idUsuario },
+    });
+
+    if (!usuario) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    if (idUsuario === idAdministrador && dto.idRol !== usuario.idRol) {
+      throw new BadRequestException('No puede cambiar el rol de su propia cuenta');
+    }
+
+    await this.userRepository.update(idUsuario, { idRol: dto.idRol });
+
+    return { id: idUsuario, idRol: dto.idRol };
   }
 
   /*

@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 
+import BotonTema from './BotonTema';
+
 import {
   useEffect,
   useRef,
@@ -370,6 +372,8 @@ export default function Header({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          <BotonTema />
+
           <div
             ref={
               contenedorNotificaciones

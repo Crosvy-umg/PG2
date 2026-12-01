@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import BotonTema from '../components/BotonTema';
 import {
   FormEvent,
   useState,
@@ -133,7 +134,9 @@ export default function Home() {
         </section>
 
         {/* SECCIÓN DERECHA */}
-        <section className="flex min-h-screen items-center justify-center px-6 py-10 sm:px-10">
+        <section className="relative flex min-h-screen items-center justify-center px-6 py-10 sm:px-10">
+          <BotonTema className="absolute right-4 top-4" />
+
           <div className="w-full max-w-md">
             {/* Logo móvil */}
             <div className="mb-8 text-center lg:hidden">

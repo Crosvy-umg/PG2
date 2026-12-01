@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirmacion } from '../../../components/DialogoConfirmacion';
 import {
   useEffect,
   useState,
@@ -50,6 +51,8 @@ interface Ticket {
 }
 
 export default function TicketsDisponiblesPage() {
+  const [confirmar, dialogoConfirmacion] = useConfirmacion();
+
   const router = useRouter();
 
   const [perfil, setPerfil] =
@@ -211,12 +214,13 @@ export default function TicketsDisponiblesPage() {
       return;
     }
 
-    const confirmar =
-      window.confirm(
-        `¿Desea tomar el ticket ${ticket.codigo}: ${ticket.titulo}?`,
-      );
+    const aceptado = await confirmar({
+      titulo: `¿Tomar el ticket ${ticket.codigo}?`,
+      mensaje: ticket.titulo,
+      textoConfirmar: 'Tomar ticket',
+    });
 
-    if (!confirmar) {
+    if (!aceptado) {
       return;
     }
 
@@ -353,6 +357,7 @@ export default function TicketsDisponiblesPage() {
 
   return (
     <AppShell perfil={perfil}>
+      {dialogoConfirmacion}
       <section className="mx-auto w-full max-w-7xl min-w-0 px-6 py-8 lg:px-8">
 
         <div className="mb-8">

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import BotonTema from '../../../components/BotonTema';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -68,6 +69,7 @@ export default function SolucionesPublicasPage() {
             <Link href="/" className="hidden text-slate-600 hover:underline sm:inline">
               Iniciar sesión
             </Link>
+            <BotonTema />
           </nav>
         </div>
       </header>

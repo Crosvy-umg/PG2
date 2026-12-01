@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirmacion } from '../../components/DialogoConfirmacion';
 import {
   DragEvent,
   FormEvent,
@@ -44,6 +45,8 @@ function opcionesCategoria(area: NodoArea | undefined) {
 }
 
 export default function SolucionesPage() {
+  const [confirmar, dialogoConfirmacion] = useConfirmacion();
+
   const router = useRouter();
 
   const [perfil, setPerfil] = useState<Perfil | null>(null);
@@ -256,9 +259,17 @@ export default function SolucionesPage() {
   }
 
   async function eliminar(s: Solucion) {
-    const confirmado = window.confirm(
-      `¿Eliminar definitivamente “${s.titulo}”?\n\nSe borrará el documento del servidor y no se podrá recuperar. Si solo quiere ocultarla, use “Archivar”.`,
-    );
+    const confirmado = await confirmar({
+      titulo: '¿Eliminar la solución?',
+      mensaje: (
+        <>
+          <p className="font-semibold text-slate-800">{s.titulo}</p>
+          <p className="mt-2">Se borrará el documento del servidor y no se podrá recuperar. Si solo quiere ocultarla, use “Archivar”.</p>
+        </>
+      ),
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    });
     if (!confirmado) return;
 
     const token = localStorage.getItem('access_token');
@@ -308,6 +319,7 @@ export default function SolucionesPage() {
 
   return (
     <AppShell perfil={perfil}>
+      {dialogoConfirmacion}
       <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         {/* Encabezado */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-8 text-white shadow-lg">

@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'next/navigation';
 
 import AppShell from '../../components/AppShell';
+import { Dialogo, useConfirmacion } from '../../components/DialogoConfirmacion';
 
 interface Perfil {
   sub: number;
@@ -95,6 +96,21 @@ export default function UsuariosPage() {
     useState<AreaOpcion[]>([]);
 
   const [guardandoArea, setGuardandoArea] =
+    useState<number | null>(null);
+
+  const [confirmar, dialogoConfirmacion] =
+    useConfirmacion();
+
+  /* Cambio de contraseña */
+  const [usuarioClave, setUsuarioClave] =
+    useState<Usuario | null>(null);
+  const [nuevaClave, setNuevaClave] = useState('');
+  const [repetirClave, setRepetirClave] = useState('');
+  const [verClave, setVerClave] = useState(false);
+  const [errorClave, setErrorClave] = useState('');
+  const [guardandoClave, setGuardandoClave] = useState(false);
+
+  const [guardandoRol, setGuardandoRol] =
     useState<number | null>(null);
 
   const cargarDatos = useCallback(
@@ -485,6 +501,127 @@ export default function UsuariosPage() {
     }
   }
 
+  function abrirCambioClave(usuario: Usuario) {
+    setUsuarioClave(usuario);
+    setNuevaClave('');
+    setRepetirClave('');
+    setVerClave(false);
+    setErrorClave('');
+  }
+
+  async function guardarClave() {
+    if (!usuarioClave) return;
+
+    if (nuevaClave.length < 6) {
+      setErrorClave('La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+
+    if (nuevaClave !== repetirClave) {
+      setErrorClave('Las contraseñas no coinciden.');
+      return;
+    }
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setGuardandoClave(true);
+    setErrorClave('');
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/usuarios/${usuarioClave.id}/contrasenia`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ contrasenia: nuevaClave }),
+        },
+      );
+
+      if (!respuesta.ok) {
+        const dataError = await respuesta.json().catch(() => null);
+        setErrorClave(
+          Array.isArray(dataError?.message)
+            ? dataError.message.join(', ')
+            : dataError?.message ?? 'No fue posible cambiar la contraseña.',
+        );
+        return;
+      }
+
+      setMensaje(`Contraseña de ${usuarioClave.usuario} actualizada.`);
+      setError('');
+      setUsuarioClave(null);
+    } catch {
+      setErrorClave('No fue posible conectar con el servidor.');
+    } finally {
+      setGuardandoClave(false);
+    }
+  }
+
+  async function cambiarRol(usuario: Usuario, valor: string) {
+    const idRol = Number(valor);
+    if (!idRol || idRol === usuario.idRol) return;
+
+    const aceptado = await confirmar({
+      titulo: '¿Cambiar el rol?',
+      mensaje: `${usuario.usuario} pasará de ${nombreRol(usuario)} a ${nombresRoles[idRol]}. Los cambios aplican la próxima vez que inicie sesión.`,
+      textoConfirmar: 'Cambiar rol',
+    });
+
+    if (!aceptado) return;
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setMensaje('');
+    setError('');
+    setGuardandoRol(usuario.id);
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/usuarios/${usuario.id}/rol`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ idRol }),
+        },
+      );
+
+      if (!respuesta.ok) {
+        const dataError = await respuesta.json().catch(() => null);
+        setError(
+          Array.isArray(dataError?.message)
+            ? dataError.message.join(', ')
+            : dataError?.message ?? 'No fue posible cambiar el rol.',
+        );
+        return;
+      }
+
+      setUsuarios((lista) =>
+        lista.map((u) =>
+          u.id === usuario.id ? { ...u, idRol, rol: undefined } : u,
+        ),
+      );
+      setMensaje(`${usuario.usuario} ahora es ${nombresRoles[idRol]}.`);
+    } catch {
+      setError('No fue posible conectar con el servidor.');
+    } finally {
+      setGuardandoRol(null);
+    }
+  }
+
   async function cambiarEstadoUsuario(
     usuario: Usuario,
   ) {
@@ -510,10 +647,18 @@ export default function UsuariosPage() {
         ? 'activar'
         : 'desactivar';
 
-    const confirmado =
-      window.confirm(
-        `¿Está seguro de ${accion} al usuario ${usuario.usuario}?`,
-      );
+    const confirmado = await confirmar({
+      titulo: nuevoEstado
+        ? '¿Activar usuario?'
+        : '¿Desactivar usuario?',
+      mensaje: nuevoEstado
+        ? `${usuario.usuario} podrá volver a iniciar sesión.`
+        : `${usuario.usuario} ya no podrá iniciar sesión hasta que lo active de nuevo.`,
+      textoConfirmar: nuevoEstado ? 'Activar' : 'Desactivar',
+      peligro: !nuevoEstado,
+    });
+
+    void accion;
 
     if (!confirmado) {
       return;
@@ -645,6 +790,79 @@ export default function UsuariosPage() {
 
   return (
     <AppShell perfil={perfil}>
+      {dialogoConfirmacion}
+
+      {usuarioClave && (
+        <Dialogo
+          titulo="Cambiar contraseña"
+          onCerrar={() => !guardandoClave && setUsuarioClave(null)}
+          pie={
+            <>
+              <button
+                type="button"
+                onClick={() => setUsuarioClave(null)}
+                disabled={guardandoClave}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={guardarClave}
+                disabled={guardandoClave}
+                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+              >
+                {guardandoClave ? 'Guardando…' : 'Guardar contraseña'}
+              </button>
+            </>
+          }
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarClave();
+            }}
+            className="space-y-3"
+          >
+            <p className="text-sm text-slate-600">
+              Nueva contraseña para <span className="font-semibold text-slate-900">{usuarioClave.usuario}</span>.
+            </p>
+            <div>
+              <label htmlFor="nuevaClave" className="mb-1 block text-sm font-semibold text-slate-700">Nueva contraseña</label>
+              <input
+                id="nuevaClave"
+                type={verClave ? 'text' : 'password'}
+                autoComplete="new-password"
+                autoFocus
+                value={nuevaClave}
+                onChange={(e) => setNuevaClave(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+            <div>
+              <label htmlFor="repetirClave" className="mb-1 block text-sm font-semibold text-slate-700">Confirmar contraseña</label>
+              <input
+                id="repetirClave"
+                type={verClave ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={repetirClave}
+                onChange={(e) => setRepetirClave(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} className="h-4 w-4 accent-[#1F4697]" />
+              Mostrar contraseña
+            </label>
+            {errorClave && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorClave}</p>
+            )}
+            <button type="submit" className="hidden" />
+          </form>
+        </Dialogo>
+      )}
+
       <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-8">
           <p className="mb-1 text-sm font-semibold text-[#EC2328]">
@@ -673,7 +891,7 @@ export default function UsuariosPage() {
           </div>
         )}
 
-        <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
+        <div className="grid gap-6 2xl:grid-cols-[340px_1fr]">
           {/* CREAR USUARIO */}
           <div>
             <form
@@ -871,38 +1089,38 @@ export default function UsuariosPage() {
             ) : (
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[860px]">
+                  <table className="w-full min-w-[760px]">
                     <thead className="border-b border-slate-200 bg-slate-50">
                       <tr>
-                        <th className="whitespace-nowrap px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="hidden whitespace-nowrap px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           ID
                         </th>
 
-                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           Usuario
                         </th>
 
-                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           Correo
                         </th>
 
-                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           Rol
                         </th>
 
-                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           Área
                         </th>
 
-                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           Estado
                         </th>
 
-                        <th className="whitespace-nowrap px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="hidden whitespace-nowrap px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           Fecha de creación
                         </th>
 
-                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
                           Acciones
                         </th>
                       </tr>
@@ -922,13 +1140,16 @@ export default function UsuariosPage() {
                               }
                               className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0"
                             >
-                              <td className="px-5 py-4 font-medium text-slate-600">
+                              <td className="hidden px-4 py-3.5 font-medium text-slate-600">
                                 {
                                   usuario.id
                                 }
                               </td>
 
-                              <td className="px-5 py-4 font-semibold text-slate-900">
+                              <td
+                                className="px-4 py-3.5 font-semibold text-slate-900"
+                                title={`Creado: ${formatearFecha(usuario.fechaCreacion)}`}
+                              >
                                 {
                                   usuario.usuario
                                 }
@@ -940,7 +1161,7 @@ export default function UsuariosPage() {
                                 )}
                               </td>
 
-                              <td className="px-5 py-4 text-sm text-slate-700">
+                              <td className="px-4 py-3.5 text-sm text-slate-700">
                                 {editandoCorreo ===
                                 usuario.id ? (
                                   <div className="flex min-w-64 items-center gap-2">
@@ -1005,13 +1226,31 @@ export default function UsuariosPage() {
                                 )}
                               </td>
 
-                              <td className="px-5 py-4 text-slate-700">
-                                {nombreRol(
-                                  usuario,
+                              <td className="px-4 py-3.5 text-slate-700">
+                                {esCuentaActual ? (
+                                  <span title="No puede cambiar el rol de su propia cuenta">
+                                    {nombreRol(usuario)}
+                                  </span>
+                                ) : (
+                                  <select
+                                    aria-label={`Rol de ${usuario.usuario}`}
+                                    value={usuario.idRol}
+                                    disabled={guardandoRol === usuario.id}
+                                    onChange={(e) =>
+                                      cambiarRol(usuario, e.target.value)
+                                    }
+                                    className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-[#1F4697] disabled:opacity-50"
+                                  >
+                                    {Object.entries(nombresRoles).map(([id, nombre]) => (
+                                      <option key={id} value={id}>
+                                        {nombre}
+                                      </option>
+                                    ))}
+                                  </select>
                                 )}
                               </td>
 
-                              <td className="px-5 py-4">
+                              <td className="px-4 py-3.5">
                                 <select
                                   aria-label={`Área de ${usuario.usuario}`}
                                   value={usuario.idArea ?? ''}
@@ -1033,7 +1272,7 @@ export default function UsuariosPage() {
                                 </select>
                               </td>
 
-                              <td className="px-5 py-4">
+                              <td className="px-4 py-3.5">
                                 {usuario.activo ? (
                                   <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
                                     Activo
@@ -1045,13 +1284,21 @@ export default function UsuariosPage() {
                                 )}
                               </td>
 
-                              <td className="whitespace-nowrap px-5 py-4 text-sm text-[#61605E]">
+                              <td className="hidden whitespace-nowrap px-4 py-3.5 text-sm text-[#61605E]">
                                 {formatearFecha(
                                   usuario.fechaCreacion,
                                 )}
                               </td>
 
-                              <td className="px-5 py-4">
+                              <td className="px-4 py-3.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => abrirCambioClave(usuario)}
+                                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-[#1F4697] transition hover:bg-blue-50"
+                                >
+                                  Contraseña
+                                </button>
                                 {esCuentaActual &&
                                 usuario.activo ? (
                                   <span className="text-xs font-medium text-slate-400">
@@ -1083,6 +1330,7 @@ export default function UsuariosPage() {
                                         : 'Activar'}
                                   </button>
                                 )}
+                                </div>
                               </td>
                             </tr>
                           );

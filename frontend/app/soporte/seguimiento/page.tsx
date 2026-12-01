@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import BotonTema from '../../../components/BotonTema';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -340,12 +341,15 @@ export default function SeguimientoPublicoPage() {
             className="h-9 w-auto object-contain"
             priority
           />
-          <Link
-            href="/soporte"
-            className="text-sm font-semibold text-[#1F4697] hover:underline"
-          >
-            Nuevo ticket
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/soporte"
+              className="text-sm font-semibold text-[#1F4697] hover:underline"
+            >
+              Nuevo ticket
+            </Link>
+            <BotonTema />
+          </div>
         </div>
       </header>
 

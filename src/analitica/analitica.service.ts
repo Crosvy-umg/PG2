@@ -292,7 +292,9 @@ export class AnaliticaService {
         .leftJoin(
           'ticket.categoria',
           'categoria',
-        );
+        )
+        .leftJoin('categoria.padre', 'padre')
+        .leftJoin('ticket.area', 'area');
 
     this.aplicarFiltroFechas(
       query,
@@ -310,6 +312,8 @@ export class AnaliticaService {
           'categoria.nombre',
           'categoria',
         )
+        .addSelect('padre.nombre', 'categoriaPadre')
+        .addSelect('area.nombre', 'area')
         .addSelect(
           'COUNT(ticket.idTicket)',
           'total',
@@ -320,6 +324,8 @@ export class AnaliticaService {
         .addGroupBy(
           'categoria.nombre',
         )
+        .addGroupBy('padre.nombre')
+        .addGroupBy('area.nombre')
         .orderBy(
           'total',
           'DESC',
@@ -362,12 +368,70 @@ export class AnaliticaService {
           categoria:
             registro.categoria,
 
+          categoriaPadre: registro.categoriaPadre ?? null,
+
+          area: registro.area ?? null,
+
           total,
 
           porcentaje,
         };
       },
     );
+  }
+
+  /*
+   * Desempeño por área: volumen, abiertos, resueltos,
+   * sin asignar y tiempo promedio de resolución.
+   */
+  async obtenerTicketsPorArea(
+    desde?: string,
+    hasta?: string,
+  ) {
+    const query = this.ticketRepository
+      .createQueryBuilder('ticket')
+      .leftJoin('ticket.area', 'area');
+
+    this.aplicarFiltroFechas(query, desde, hasta);
+
+    const filas = await query
+      .select('ticket.idArea', 'idArea')
+      .addSelect('area.nombre', 'area')
+      .addSelect('COUNT(ticket.idTicket)', 'total')
+      .addSelect('SUM(CASE WHEN ticket.idEstado IN (1,2,3,4) THEN 1 ELSE 0 END)', 'abiertos')
+      .addSelect('SUM(CASE WHEN ticket.idEstado = 5 THEN 1 ELSE 0 END)', 'resueltos')
+      .addSelect('SUM(CASE WHEN ticket.idEstado = 6 THEN 1 ELSE 0 END)', 'cerrados')
+      .addSelect(
+        'SUM(CASE WHEN ticket.idEstado IN (1,2,3,4) AND ticket.idTecnico IS NULL THEN 1 ELSE 0 END)',
+        'sinAsignar',
+      )
+      .addSelect(
+        'AVG(CASE WHEN ticket.fechaResolucion IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, ticket.fechaCreacion, ticket.fechaResolucion) ELSE NULL END)',
+        'promedioResolucionMinutos',
+      )
+      .groupBy('ticket.idArea')
+      .addGroupBy('area.nombre')
+      .orderBy('total', 'DESC')
+      .getRawMany();
+
+    const totalGeneral = filas.reduce((a, f) => a + Number(f.total || 0), 0);
+
+    return filas.map((f) => {
+      const total = Number(f.total) || 0;
+      return {
+        idArea: Number(f.idArea) || null,
+        area: f.area ?? 'Sin área',
+        total,
+        abiertos: Number(f.abiertos) || 0,
+        resueltos: Number(f.resueltos) || 0,
+        cerrados: Number(f.cerrados) || 0,
+        sinAsignar: Number(f.sinAsignar) || 0,
+        promedioResolucionMinutos: f.promedioResolucionMinutos === null
+          ? 0
+          : Math.round(Number(f.promedioResolucionMinutos)),
+        porcentaje: totalGeneral > 0 ? Number(((total / totalGeneral) * 100).toFixed(2)) : 0,
+      };
+    });
   }
 
   async obtenerTicketsPorPrioridad(

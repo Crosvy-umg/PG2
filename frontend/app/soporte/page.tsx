@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import BotonTema from '../../components/BotonTema';
 import Link from 'next/link';
 
 import SelectorCategoria, {
@@ -182,6 +183,7 @@ export default function SoportePublicoPage() {
             <Link href="/" className="text-slate-600 hover:underline">
               Iniciar sesión
             </Link>
+            <BotonTema />
           </nav>
         </div>
       </header>
