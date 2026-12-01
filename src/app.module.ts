@@ -68,7 +68,7 @@ import { AnaliticaModule } from './analitica/analitica.module';
           ),
 
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: false,
       }),
     }),
 

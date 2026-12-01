@@ -324,7 +324,7 @@ export default function Header({
       <div className="flex h-full items-center justify-between px-6 lg:px-8">
         <div className="flex items-center gap-4">
           <Image
-            src="/images/logo-master.png"
+            src="/Tickets/images/logo-master.png"
             alt="Master Auto"
             width={190}
             height={40}

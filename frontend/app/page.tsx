@@ -98,7 +98,7 @@ export default function Home() {
           <div className="relative z-10 px-16 pt-14">
             <div className="inline-flex rounded-xl bg-white px-6 py-4 shadow-sm">
               <Image
-                src="/images/logo-master.png"
+                src="/Tickets/images/logo-master.png"
                 alt="Master Auto"
                 width={280}
                 height={60}
@@ -140,7 +140,7 @@ export default function Home() {
             {/* Logo móvil */}
             <div className="mb-8 text-center lg:hidden">
               <Image
-                src="/images/logo-master.png"
+                src="/Tickets/images/logo-master.png"
                 alt="Master Auto"
                 width={230}
                 height={50}
