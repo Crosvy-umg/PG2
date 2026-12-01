@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -33,6 +34,22 @@ export class CategoriasController {
     return this.categoriasService.create(
       createCategoriaDto,
     );
+  }
+
+  /*
+   * Árbol Área › Categoría › Subcategoría.
+   * ?todas=true incluye inactivas (administración).
+   */
+  @Get('arbol')
+  @UseGuards(JwtAuthGuard)
+  arbol(@Query('todas') todas?: string) {
+    return this.categoriasService.arbol(todas !== 'true');
+  }
+
+  @Get('areas')
+  @UseGuards(JwtAuthGuard)
+  findAreas() {
+    return this.categoriasService.findAreas();
   }
 
   @Get('activas')

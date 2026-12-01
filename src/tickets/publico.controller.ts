@@ -14,10 +14,6 @@ import {
 
 import { FilesInterceptor } from '@nestjs/platform-express';
 
-import { InjectRepository } from '@nestjs/typeorm';
-
-import { Repository } from 'typeorm';
-
 import { unlink } from 'fs/promises';
 
 import type { Request } from 'express';
@@ -34,7 +30,7 @@ import { MAX_ADJUNTOS, opcionesAdjuntos } from './adjuntos.config';
 
 import { LimitadorPublico } from './limitador-publico';
 
-import { Categoria } from '../categorias/entities/categoria.entity';
+import { CategoriasService } from '../categorias/categorias.service';
 
 /*
  * Portal público de soporte: no requiere iniciar sesión.
@@ -50,8 +46,7 @@ export class PublicoController {
   constructor(
     private readonly ticketsService: TicketsService,
 
-    @InjectRepository(Categoria)
-    private readonly categoriaRepository: Repository<Categoria>,
+    private readonly categoriasService: CategoriasService,
   ) {}
 
   private ip(request: Request): string {
@@ -59,19 +54,12 @@ export class PublicoController {
   }
 
   /*
-   * Áreas (categorías activas) para el formulario.
+   * Árbol Área › Categoría › Subcategoría
+   * (solo activas) para el formulario público.
    */
   @Get('areas')
-  async areas() {
-    const categorias = await this.categoriaRepository.find({
-      where: { activo: true },
-      order: { nombre: 'ASC' },
-    });
-
-    return categorias.map((c) => ({
-      idCategoria: c.idCategoria,
-      nombre: c.nombre,
-    }));
+  areas() {
+    return this.categoriasService.arbol(true);
   }
 
   @Post('tickets')

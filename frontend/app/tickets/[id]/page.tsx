@@ -18,6 +18,10 @@ import AppShell from '../../../components/AppShell';
 
 import PanelAsignacion from '@/components/PanelAsignacion';
 
+import PanelClasificacion from '@/components/PanelClasificacion';
+
+import { rutaCategoria } from '@/lib/categoria';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -54,7 +58,13 @@ interface Ticket {
     usuario: string;
   } | null;
 
+  area?: {
+    idArea: number;
+    nombre: string;
+  } | null;
+
   categoria: {
+    padre?: { nombre: string } | null;
     idCategoria: number;
     nombre: string;
   };
@@ -1631,11 +1641,11 @@ export default function DetalleTicketPage() {
 
                   <div className="rounded-lg bg-slate-50 px-4 py-3">
                     <p className="text-xs text-[#61605E]">
-                      Categoría
+                      Área · Categoría
                     </p>
 
                     <p className="mt-1 font-semibold text-slate-900">
-                      {ticket.categoria.nombre}
+                      {rutaCategoria(ticket)}
                     </p>
                   </div>
 
@@ -2320,6 +2330,28 @@ export default function DetalleTicketPage() {
                     await cargarInformacion(
                       false,
                     );
+                  }}
+                  onError={(texto) => {
+                    setMensajeExito('');
+                    setMensaje(texto);
+                  }}
+                />
+              )}
+
+            {/* CLASIFICACIÓN */}
+            {esTecnico &&
+              ticket.estado.idEstado !== 6 && (
+                <PanelClasificacion
+                  key={ticket.categoria.idCategoria}
+                  idTicket={ticket.idTicket}
+                  idCategoriaActual={
+                    ticket.categoria.idCategoria
+                  }
+                  rutaActual={rutaCategoria(ticket)}
+                  onActualizado={async (texto) => {
+                    setMensaje('');
+                    setMensajeExito(texto);
+                    await cargarInformacion(false);
                   }}
                   onError={(texto) => {
                     setMensajeExito('');

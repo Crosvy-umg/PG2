@@ -5,10 +5,11 @@ import { Categoria } from './entities/categoria.entity';
 import { CategoriasController } from './categorias.controller';
 import { CategoriasService } from './categorias.service';
 import { AuthModule } from '../auth/auth.module';
+import { Area } from '../areas/entities/area.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Categoria]),
+    TypeOrmModule.forFeature([Categoria, Area]),
     AuthModule,
   ],
   controllers: [CategoriasController],

@@ -35,6 +35,8 @@ import { UpdateEstadoTicketDto } from './dto/update-estado-ticket.dto';
 
 import { ReabrirTicketDto } from './dto/reabrir-ticket.dto';
 
+import { ReclasificarTicketDto } from './dto/reclasificar-ticket.dto';
+
 import { JwtAuthGuard } from '../auth/auth.guard';
 
 import { RolesGuard } from '../auth/roles.guard';
@@ -239,6 +241,20 @@ export class TicketsController {
       updateAtencionTicketDto,
       request.user.sub,
     );
+  }
+
+  /*
+   * Mover el ticket a otra área / categoría.
+   */
+  @Patch(':id/clasificacion')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  reclasificar(
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Body() dto: ReclasificarTicketDto,
+    @Req() request: any,
+  ) {
+    return this.ticketsService.reclasificar(idTicket, dto, request.user.sub);
   }
 
   /*

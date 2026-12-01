@@ -11,6 +11,8 @@ import { useRouter } from 'next/navigation';
 
 import AppShell from '../../../components/AppShell';
 
+import { rutaCategoria } from '../../../lib/categoria';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -702,10 +704,7 @@ export default function TodosTicketsPage() {
                         </td>
 
                         <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {ticket
-                            .categoria
-                            ?.nombre ??
-                            'Sin categoría'}
+                          {rutaCategoria(ticket)}
                         </td>
 
                         <td className="whitespace-nowrap px-4 py-4 text-slate-700">

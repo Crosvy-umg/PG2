@@ -109,7 +109,7 @@ export default function Sidebar({
         },
 
         {
-            nombre: 'Categorías',
+            nombre: 'Áreas y categorías',
             ruta: '/categorias',
             visible: esAdministrador,
         },

@@ -15,6 +15,7 @@ import { Categoria } from '../categorias/entities/categoria.entity';
 import { User } from '../users/entities/user.entity';
 
 import { AuthModule } from '../auth/auth.module';
+import { CategoriasModule } from '../categorias/categorias.module';
 import { BitacoraModule } from '../bitacora/bitacora.module';
 import { NotificacionesModule } from '../notificaciones/notificaciones.module';
 
@@ -29,6 +30,8 @@ import { NotificacionesModule } from '../notificaciones/notificaciones.module';
     ]),
 
     AuthModule,
+
+    CategoriasModule,
 
     BitacoraModule,
 

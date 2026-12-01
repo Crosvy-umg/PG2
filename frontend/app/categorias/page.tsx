@@ -1,14 +1,15 @@
 'use client';
 
-import {
-  FormEvent,
-  useEffect,
-  useState,
-} from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
 import AppShell from '../../components/AppShell';
+
+import type {
+  NodoArea,
+  NodoCategoria,
+} from '../../components/SelectorCategoria';
 
 interface Perfil {
   sub: number;
@@ -17,85 +18,81 @@ interface Perfil {
   rol: string;
 }
 
-interface Categoria {
-  idCategoria: number;
-  nombre: string;
-  descripcion: string | null;
+function Interruptor({
+  activo,
+  ocupado,
+  onClick,
+  etiqueta,
+}: {
   activo: boolean;
+  ocupado: boolean;
+  onClick: () => void;
+  etiqueta: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={activo}
+      aria-label={etiqueta}
+      disabled={ocupado}
+      onClick={onClick}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${
+        activo ? 'bg-[#1F4697]' : 'bg-slate-300'
+      }`}
+    >
+      <span
+        className={`inline-block h-4 w-4 rounded-full bg-white shadow transition ${
+          activo ? 'translate-x-[18px]' : 'translate-x-0.5'
+        }`}
+      />
+    </button>
+  );
 }
 
 export default function CategoriasPage() {
   const router = useRouter();
 
-  const [perfil, setPerfil] =
-    useState<Perfil | null>(null);
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [arbol, setArbol] = useState<NodoArea[]>([]);
+  const [idArea, setIdArea] = useState<number | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const [cambiando, setCambiando] = useState<number | null>(null);
+  const [mensaje, setMensaje] = useState('');
+  const [error, setError] = useState('');
 
-  const [categorias, setCategorias] =
-    useState<Categoria[]>([]);
+  const [nombre, setNombre] = useState('');
+  const [descripcion, setDescripcion] = useState('');
+  const [idPadre, setIdPadre] = useState<string>('');
 
-  const [nombre, setNombre] =
-    useState('');
-
-  const [descripcion, setDescripcion] =
-    useState('');
-
-  const [cargando, setCargando] =
-    useState(true);
-
-  const [guardando, setGuardando] =
-    useState(false);
-
-  const [
-    cambiandoEstado,
-    setCambiandoEstado,
-  ] = useState<number | null>(null);
-
-  const [mensaje, setMensaje] =
-    useState('');
-
-  const [error, setError] =
-    useState('');
-
-  async function cargarCategorias(
-    token: string,
-  ) {
-    const respuesta = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/categorias`,
-      {
-        headers: {
-          Authorization:
-            `Bearer ${token}`,
-        },
-      },
-    );
-
-    if (respuesta.status === 401) {
-      localStorage.removeItem(
-        'access_token',
+  const cargarArbol = useCallback(
+    async (token: string) => {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/categorias/arbol?todas=true`,
+        { headers: { Authorization: `Bearer ${token}` } },
       );
 
-      router.replace('/');
-      return;
-    }
+      if (respuesta.status === 401) {
+        localStorage.removeItem('access_token');
+        router.replace('/');
+        return;
+      }
 
-    if (!respuesta.ok) {
-      throw new Error(
-        'No fue posible cargar las categorías.',
-      );
-    }
+      if (!respuesta.ok) {
+        throw new Error('No fue posible cargar las categorías.');
+      }
 
-    const data: Categoria[] =
-      await respuesta.json();
-
-    setCategorias(data);
-  }
+      const data: NodoArea[] = await respuesta.json();
+      setArbol(data);
+      setIdArea((actual) => actual ?? data[0]?.idArea ?? null);
+    },
+    [router],
+  );
 
   useEffect(() => {
-    async function cargarDatos() {
-      const token =
-        localStorage.getItem(
-          'access_token',
-        );
+    async function cargar() {
+      const token = localStorage.getItem('access_token');
 
       if (!token) {
         router.replace('/');
@@ -103,626 +100,366 @@ export default function CategoriasPage() {
       }
 
       try {
-        /*
-         * 1. Obtener perfil
-         */
-
-        const respuestaPerfil =
-          await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/auth/perfil`,
-            {
-              headers: {
-                Authorization:
-                  `Bearer ${token}`,
-              },
-            },
-          );
+        const respuestaPerfil = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/auth/perfil`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
 
         if (!respuestaPerfil.ok) {
-          localStorage.removeItem(
-            'access_token',
-          );
-
+          localStorage.removeItem('access_token');
           router.replace('/');
           return;
         }
 
-        const dataPerfil =
-          await respuestaPerfil.json();
+        const data = await respuestaPerfil.json();
+        const p: Perfil =
+          data.usuario && typeof data.usuario === 'object'
+            ? data.usuario
+            : data;
 
-        const perfilNormalizado: Perfil =
-          dataPerfil.usuario &&
-          typeof dataPerfil.usuario ===
-            'object'
-            ? dataPerfil.usuario
-            : dataPerfil;
-
-        const esAdministrador =
-          perfilNormalizado.idRol === 7 ||
-          perfilNormalizado.rol?.trim() ===
-            'Administrador';
-
-        if (!esAdministrador) {
-          router.replace(
-            '/dashboard',
-          );
-
+        if (Number(p.idRol) !== 7 && p.rol?.trim() !== 'Administrador') {
+          router.replace('/dashboard');
           return;
         }
 
-        setPerfil(
-          perfilNormalizado,
-        );
-
-        /*
-         * 2. Obtener categorías
-         */
-
-        await cargarCategorias(
-          token,
-        );
+        setPerfil(p);
+        await cargarArbol(token);
       } catch {
-        setError(
-          'No fue posible conectar con el servidor.',
-        );
+        setError('No fue posible conectar con el servidor.');
       } finally {
         setCargando(false);
       }
     }
 
-    cargarDatos();
-  }, [router]);
+    cargar();
+  }, [router, cargarArbol]);
 
-  async function crearCategoria(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  const area = arbol.find((a) => a.idArea === idArea) ?? null;
+
+  async function crear(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setMensaje('');
     setError('');
 
-    const nombreLimpio =
-      nombre.trim();
+    const token = localStorage.getItem('access_token');
+    if (!token || !area) return;
 
-    const descripcionLimpia =
-      descripcion.trim();
-
-    if (!nombreLimpio) {
-      setError(
-        'Ingrese el nombre de la categoría.',
-      );
-
-      return;
-    }
-
-    const token =
-      localStorage.getItem(
-        'access_token',
-      );
-
-    if (!token) {
-      router.replace('/');
+    if (!nombre.trim()) {
+      setError('Ingrese el nombre.');
       return;
     }
 
     setGuardando(true);
 
     try {
-      const respuesta =
-        await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/categorias`,
-          {
-            method: 'POST',
-
-            headers: {
-              'Content-Type':
-                'application/json',
-
-              Authorization:
-                `Bearer ${token}`,
-            },
-
-            body: JSON.stringify({
-              nombre:
-                nombreLimpio,
-
-              descripcion:
-                descripcionLimpia ||
-                undefined,
-            }),
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/categorias`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
           },
-        );
-
-      const data =
-        await respuesta.json();
+          body: JSON.stringify({
+            nombre: nombre.trim(),
+            descripcion: descripcion.trim() || undefined,
+            idArea: area.idArea,
+            idCategoriaPadre: idPadre ? Number(idPadre) : undefined,
+          }),
+        },
+      );
 
       if (!respuesta.ok) {
+        const data = await respuesta.json().catch(() => null);
         setError(
-          Array.isArray(
-            data.message,
-          )
-            ? data.message.join(
-                ', ',
-              )
-            : data.message ??
-                'No fue posible crear la categoría.',
+          Array.isArray(data?.message)
+            ? data.message.join(', ')
+            : data?.message ?? 'No fue posible crear la categoría.',
         );
-
         return;
       }
 
+      setMensaje(
+        idPadre
+          ? `Se agregó "${nombre.trim()}" como subcategoría.`
+          : `Se agregó la categoría "${nombre.trim()}" a ${area.nombre}.`,
+      );
       setNombre('');
       setDescripcion('');
-
-      setMensaje(
-        `La categoría ${
-          data.nombre ??
-          nombreLimpio
-        } fue creada correctamente.`,
-      );
-
-      await cargarCategorias(
-        token,
-      );
+      await cargarArbol(token);
     } catch {
-      setError(
-        'No fue posible conectar con el servidor.',
-      );
+      setError('No fue posible conectar con el servidor.');
     } finally {
       setGuardando(false);
     }
   }
 
-  async function cambiarEstadoCategoria(
-    categoria: Categoria,
-  ) {
+  async function cambiarEstado(categoria: NodoCategoria) {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    setCambiando(categoria.idCategoria);
     setMensaje('');
     setError('');
 
-    const nuevoEstado =
-      !categoria.activo;
-
-    const accion =
-      nuevoEstado
-        ? 'activar'
-        : 'desactivar';
-
-    const confirmado =
-      window.confirm(
-        `¿Está seguro de ${accion} la categoría ${categoria.nombre}?`,
-      );
-
-    if (!confirmado) {
-      return;
-    }
-
-    const token =
-      localStorage.getItem(
-        'access_token',
-      );
-
-    if (!token) {
-      router.replace('/');
-      return;
-    }
-
-    setCambiandoEstado(
-      categoria.idCategoria,
-    );
-
     try {
-      const respuesta =
-        await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/categorias/${categoria.idCategoria}/estado`,
-          {
-            method: 'PATCH',
-
-            headers: {
-              'Content-Type':
-                'application/json',
-
-              Authorization:
-                `Bearer ${token}`,
-            },
-
-            body: JSON.stringify({
-              activo:
-                nuevoEstado,
-            }),
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/categorias/${categoria.idCategoria}/estado`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
           },
-        );
-
-      if (respuesta.status === 401) {
-        localStorage.removeItem(
-          'access_token',
-        );
-
-        router.replace('/');
-        return;
-      }
-
-      if (respuesta.status === 403) {
-        setError(
-          'No tiene permisos para cambiar el estado de las categorías.',
-        );
-
-        return;
-      }
-
-      const data =
-        await respuesta
-          .json()
-          .catch(() => null);
+          body: JSON.stringify({ activo: !categoria.activo }),
+        },
+      );
 
       if (!respuesta.ok) {
-        setError(
-          Array.isArray(
-            data?.message,
-          )
-            ? data.message.join(
-                ', ',
-              )
-            : data?.message ??
-                'No fue posible cambiar el estado de la categoría.',
-        );
-
+        const data = await respuesta.json().catch(() => null);
+        setError(data?.message ?? 'No fue posible actualizar la categoría.');
         return;
       }
 
-      setMensaje(
-        `La categoría ${categoria.nombre} fue ${
-          nuevoEstado
-            ? 'activada'
-            : 'desactivada'
-        } correctamente.`,
-      );
-
-      await cargarCategorias(
-        token,
-      );
+      await cargarArbol(token);
     } catch {
-      setError(
-        'No fue posible conectar con el servidor.',
-      );
+      setError('No fue posible conectar con el servidor.');
     } finally {
-      setCambiandoEstado(
-        null,
-      );
+      setCambiando(null);
     }
   }
 
   if (cargando) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
-          Cargando categorías...
-        </p>
+        <p className="text-[#61605E]">Cargando...</p>
       </main>
     );
   }
 
-  if (!perfil) {
-    return null;
-  }
+  if (!perfil) return null;
 
-  const categoriasActivas =
-    categorias.filter(
-      (categoria) =>
-        categoria.activo,
-    ).length;
+  const totalCategorias = (a: NodoArea) =>
+    a.categorias.reduce((s, c) => s + 1 + c.subcategorias.length, 0);
 
   return (
     <AppShell perfil={perfil}>
-      <section className="mx-auto w-full max-w-7xl px-6 py-8 lg:px-8">
-
-        {/* ENCABEZADO */}
-
+      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
         <div className="mb-8">
           <p className="mb-1 text-sm font-semibold text-[#EC2328]">
             Administración
           </p>
-
           <h1 className="text-3xl font-bold text-[#1F4697]">
-            Categorías
+            Áreas y categorías
           </h1>
-
           <p className="mt-2 text-[#61605E]">
-            Cree y administre las categorías
-            utilizadas para clasificar los
-            incidentes.
+            Cada área tiene sus categorías. Una categoría puede tener
+            subcategorías (por ejemplo, Créditos › Apertura de código nuevo);
+            en ese caso el solicitante debe elegir la subcategoría.
           </p>
         </div>
 
-        {/* MENSAJES */}
-
-        {mensaje && (
-          <div className="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
-            {mensaje}
+        {(mensaje || error) && (
+          <div
+            className={`mb-6 rounded-lg px-4 py-3 text-sm font-medium ${
+              error
+                ? 'border border-red-100 bg-red-50 text-red-700'
+                : 'border border-green-200 bg-green-50 text-green-800'
+            }`}
+          >
+            {error || mensaje}
           </div>
         )}
 
-        {error && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            {error}
-          </div>
-        )}
-
-        {/* RESUMEN */}
-
-        <div className="mb-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-3 h-1 w-10 rounded-full bg-[#1F4697]" />
-
-            <p className="text-sm text-[#61605E]">
-              Total de categorías
-            </p>
-
-            <p className="mt-1 text-3xl font-bold text-[#1F4697]">
-              {categorias.length}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-3 h-1 w-10 rounded-full bg-green-500" />
-
-            <p className="text-sm text-[#61605E]">
-              Categorías activas
-            </p>
-
-            <p className="mt-1 text-3xl font-bold text-green-600">
-              {categoriasActivas}
-            </p>
-          </div>
+        {/* Pestañas de áreas */}
+        <div className="mb-6 flex flex-wrap gap-2">
+          {arbol.map((a) => (
+            <button
+              key={a.idArea}
+              type="button"
+              onClick={() => {
+                setIdArea(a.idArea);
+                setIdPadre('');
+              }}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                a.idArea === idArea
+                  ? 'bg-[#1F4697] text-white shadow'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-[#1F4697]'
+              }`}
+            >
+              {a.nombre}
+              <span
+                className={`ml-2 text-xs ${
+                  a.idArea === idArea ? 'text-blue-100' : 'text-slate-400'
+                }`}
+              >
+                {totalCategorias(a)}
+              </span>
+            </button>
+          ))}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-
-          {/* FORMULARIO */}
-
-          <div>
-            <form
-              onSubmit={
-                crearCategoria
-              }
-              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-            >
-              <div className="mb-5">
-                <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
-
-                <h2 className="text-xl font-bold text-[#1F4697]">
-                  Crear categoría
+        {area && (
+          <div className="grid gap-6 lg:grid-cols-3">
+            {/* Árbol */}
+            <div className="rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
+              <div className="border-b border-slate-200 px-6 py-4">
+                <h2 className="text-lg font-bold text-[#1F4697]">
+                  {area.nombre}
                 </h2>
+                {area.descripcion && (
+                  <p className="text-sm text-[#61605E]">{area.descripcion}</p>
+                )}
+              </div>
 
-                <p className="mt-1 text-sm text-[#61605E]">
-                  Registre una nueva
-                  clasificación para los
-                  tickets.
+              {area.categorias.length === 0 ? (
+                <p className="px-6 py-10 text-center text-sm text-[#61605E]">
+                  Esta área aún no tiene categorías.
                 </p>
-              </div>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {area.categorias.map((c) => (
+                    <li key={c.idCategoria} className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`font-semibold ${
+                              c.activo ? 'text-slate-900' : 'text-slate-400 line-through'
+                            }`}
+                          >
+                            {c.nombre}
+                          </p>
+                          {c.descripcion && (
+                            <p className="truncate text-xs text-[#61605E]">
+                              {c.descripcion}
+                            </p>
+                          )}
+                        </div>
 
-              <div className="mb-4">
-                <label
-                  htmlFor="nombre"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
-                >
-                  Nombre
-                </label>
+                        {c.subcategorias.length > 0 && (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                            {c.subcategorias.length} subcategorías
+                          </span>
+                        )}
 
-                <input
-                  id="nombre"
-                  type="text"
-                  value={nombre}
-                  onChange={(
-                    event,
-                  ) =>
-                    setNombre(
-                      event.target
-                        .value,
-                    )
-                  }
-                  required
-                  maxLength={100}
-                  placeholder="Ejemplo: Hardware"
-                  className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
+                        <button
+                          type="button"
+                          onClick={() => setIdPadre(String(c.idCategoria))}
+                          className="text-xs font-semibold text-[#1F4697] hover:underline"
+                        >
+                          + Subcategoría
+                        </button>
 
-              <div className="mb-5">
-                <label
-                  htmlFor="descripcion"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
-                >
-                  Descripción
-                </label>
+                        <Interruptor
+                          activo={!!c.activo}
+                          ocupado={cambiando === c.idCategoria}
+                          onClick={() => cambiarEstado(c)}
+                          etiqueta={`Activar o desactivar ${c.nombre}`}
+                        />
+                      </div>
 
-                <textarea
-                  id="descripcion"
-                  value={descripcion}
-                  onChange={(
-                    event,
-                  ) =>
-                    setDescripcion(
-                      event.target
-                        .value,
-                    )
-                  }
-                  maxLength={255}
-                  rows={4}
-                  placeholder="Descripción de la categoría"
-                  className="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
+                      {c.subcategorias.length > 0 && (
+                        <ul className="mt-3 space-y-2 border-l-2 border-slate-100 pl-4">
+                          {c.subcategorias.map((s) => (
+                            <li
+                              key={s.idCategoria}
+                              className="flex items-center gap-3 text-sm"
+                            >
+                              <span
+                                className={`flex-1 ${
+                                  s.activo
+                                    ? 'text-slate-700'
+                                    : 'text-slate-400 line-through'
+                                }`}
+                              >
+                                {s.nombre}
+                              </span>
+                              <Interruptor
+                                activo={!!s.activo}
+                                ocupado={cambiando === s.idCategoria}
+                                onClick={() => cambiarEstado(s)}
+                                etiqueta={`Activar o desactivar ${s.nombre}`}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Formulario */}
+            <form
+              onSubmit={crear}
+              className="h-fit rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+            >
+              <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
+              <h2 className="text-lg font-bold text-[#1F4697]">
+                Agregar a {area.nombre}
+              </h2>
+
+              <label
+                htmlFor="padre"
+                className="mb-2 mt-5 block text-sm font-semibold text-slate-700"
+              >
+                Ubicación
+              </label>
+              <select
+                id="padre"
+                value={idPadre}
+                onChange={(e) => setIdPadre(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              >
+                <option value="">Nueva categoría principal</option>
+                {area.categorias.map((c) => (
+                  <option key={c.idCategoria} value={c.idCategoria}>
+                    Subcategoría de: {c.nombre}
+                  </option>
+                ))}
+              </select>
+
+              <label
+                htmlFor="nombre"
+                className="mb-2 mt-4 block text-sm font-semibold text-slate-700"
+              >
+                Nombre
+              </label>
+              <input
+                id="nombre"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                maxLength={100}
+                placeholder="Ej. Mobiliario"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              />
+
+              <label
+                htmlFor="descripcion"
+                className="mb-2 mt-4 block text-sm font-semibold text-slate-700"
+              >
+                Descripción (opcional)
+              </label>
+              <textarea
+                id="descripcion"
+                rows={3}
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+                maxLength={255}
+                className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              />
 
               <button
                 type="submit"
-                disabled={
-                  guardando
-                }
-                className="w-full rounded-lg bg-[#1F4697] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={guardando}
+                className="mt-5 w-full rounded-lg bg-[#1F4697] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:bg-slate-400"
               >
-                {guardando
-                  ? 'Guardando...'
-                  : 'Crear categoría'}
+                {guardando ? 'Guardando...' : 'Agregar'}
               </button>
             </form>
-
-            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="font-semibold text-[#1F4697]">
-                Clasificación
-              </p>
-
-              <p className="mt-2 text-sm leading-6 text-[#61605E]">
-                Las categorías permiten
-                organizar los incidentes
-                según el tipo de soporte
-                requerido.
-              </p>
-            </div>
           </div>
-
-          {/* LISTADO */}
-
-          <div>
-            <div className="mb-4 flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-bold text-[#1F4697]">
-                  Categorías registradas
-                </h2>
-
-                <p className="mt-1 text-sm text-[#61605E]">
-                  Catálogo disponible
-                  actualmente en el
-                  sistema.
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-white px-4 py-2 shadow-sm">
-                <p className="text-xs text-[#61605E]">
-                  Registros
-                </p>
-
-                <p className="text-xl font-bold text-[#1F4697]">
-                  {
-                    categorias.length
-                  }
-                </p>
-              </div>
-            </div>
-
-            {categorias.length ===
-            0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-                <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-green-500" />
-
-                <p className="font-semibold text-[#1F4697]">
-                  No hay categorías
-                  registradas.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <table className="w-full table-fixed">
-                  <thead className="border-b border-slate-200 bg-slate-50">
-                    <tr>
-                      <th className="w-[10%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                        ID
-                      </th>
-
-                      <th className="w-[22%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                        Categoría
-                      </th>
-
-                      <th className="w-[38%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                        Descripción
-                      </th>
-
-                      <th className="w-[15%] px-4 py-4 text-center text-sm font-semibold text-[#1F4697]">
-                        Estado
-                      </th>
-
-                      <th className="w-[15%] px-4 py-4 text-center text-sm font-semibold text-[#1F4697]">
-                        Acciones
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {categorias.map(
-                      (
-                        categoria,
-                      ) => (
-                        <tr
-                          key={
-                            categoria.idCategoria
-                          }
-                          className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0"
-                        >
-                          <td className="px-4 py-4 font-semibold text-[#1F4697]">
-                            {
-                              categoria.idCategoria
-                            }
-                          </td>
-
-                          <td className="px-4 py-4 font-semibold text-slate-900">
-                            {
-                              categoria.nombre
-                            }
-                          </td>
-
-                          <td className="px-4 py-4 text-sm text-[#61605E]">
-                            {categoria.descripcion ??
-                              'Sin descripción'}
-                          </td>
-
-                          <td className="px-4 py-4 text-center">
-                            <span
-                              className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                                categoria.activo
-                                  ? 'bg-green-50 text-green-700'
-                                  : 'bg-red-50 text-red-700'
-                              }`}
-                            >
-                              {categoria.activo
-                                ? 'Activa'
-                                : 'Inactiva'}
-                            </span>
-                          </td>
-
-                          <td className="px-4 py-4 text-center">
-                            <button
-                              type="button"
-                              disabled={
-                                cambiandoEstado ===
-                                categoria.idCategoria
-                              }
-                              onClick={() =>
-                                cambiarEstadoCategoria(
-                                  categoria,
-                                )
-                              }
-                              className={`rounded-lg border px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                                categoria.activo
-                                  ? 'border-red-300 bg-white text-red-600 hover:bg-red-50'
-                                  : 'border-green-300 bg-white text-green-700 hover:bg-green-50'
-                              }`}
-                            >
-                              {cambiandoEstado ===
-                              categoria.idCategoria
-                                ? 'Procesando...'
-                                : categoria.activo
-                                  ? 'Desactivar'
-                                  : 'Activar'}
-                            </button>
-                          </td>
-                        </tr>
-                      ),
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
+        )}
       </section>
     </AppShell>
   );

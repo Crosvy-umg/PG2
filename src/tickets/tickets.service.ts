@@ -35,6 +35,10 @@ import { NotificacionesService } from '../notificaciones/notificaciones.service'
 
 import { AdjuntosTicketService } from './adjuntos-ticket.service';
 
+import { CategoriasService } from '../categorias/categorias.service';
+
+import { ReclasificarTicketDto } from './dto/reclasificar-ticket.dto';
+
 import {
   ORIGEN_PLATAFORMA,
   ORIGEN_PORTAL,
@@ -72,7 +76,17 @@ export class TicketsService {
     private readonly adjuntosTicketService: AdjuntosTicketService,
 
     private readonly notificador: TicketsNotificadorService,
+
+    private readonly categoriasService: CategoriasService,
   ) {}
+
+  /*
+   * Relaciones adicionales para mostrar la ruta
+   * completa de la categoría (padre › categoría).
+   */
+  private readonly relaciones = {
+    categoria: { padre: true },
+  };
 
   /* ------------------------------------------------------------------
    * Utilidades
@@ -85,6 +99,7 @@ export class TicketsService {
   private async obtenerTicket(idTicket: number): Promise<Ticket> {
     const ticket = await this.ticketRepository.findOne({
       where: { idTicket },
+      relations: this.relaciones,
     });
 
     if (!ticket) {
@@ -117,19 +132,7 @@ export class TicketsService {
   }
 
   private async validarCategoria(idCategoria: number) {
-    const categoria = await this.categoriaRepository.findOne({
-      where: { idCategoria },
-    });
-
-    if (!categoria) {
-      throw new BadRequestException('La categoría seleccionada no existe');
-    }
-
-    if (!categoria.activo) {
-      throw new BadRequestException('La categoría seleccionada está inactiva');
-    }
-
-    return categoria;
+    return this.categoriasService.validarParaTicket(idCategoria);
   }
 
   /*
@@ -215,7 +218,7 @@ export class TicketsService {
    * Ticket creado por un usuario autenticado (cualquier rol).
    */
   async create(createTicketDto: CreateTicketDto, idSolicitante: number) {
-    await this.validarCategoria(createTicketDto.idCategoria);
+    const categoria = await this.validarCategoria(createTicketDto.idCategoria);
 
     const ticketGuardado = await this.guardarConCodigo({
       titulo: createTicketDto.titulo,
@@ -228,6 +231,7 @@ export class TicketsService {
       tokenPublico: null,
       idTecnico: null,
       idCategoria: createTicketDto.idCategoria,
+      idArea: categoria.idArea,
       idPrioridad: null,
       idEstado: ESTADO.NUEVO,
       fechaCierre: null,
@@ -256,7 +260,7 @@ export class TicketsService {
     dto: CreateTicketPublicoDto,
     archivos: Express.Multer.File[] = [],
   ) {
-    await this.validarCategoria(dto.idCategoria);
+    const categoria = await this.validarCategoria(dto.idCategoria);
 
     const correo = dto.correo.trim().toLowerCase();
     const tokenPublico = randomBytes(24).toString('hex');
@@ -272,6 +276,7 @@ export class TicketsService {
       tokenPublico,
       idTecnico: null,
       idCategoria: dto.idCategoria,
+      idArea: categoria.idArea,
       idPrioridad: null,
       idEstado: ESTADO.NUEVO,
       fechaCierre: null,
@@ -315,6 +320,7 @@ export class TicketsService {
 
   async findAll() {
     return this.ticketRepository.find({
+      relations: this.relaciones,
       order: { idTicket: 'DESC' },
     });
   }
@@ -322,6 +328,7 @@ export class TicketsService {
   async findBySolicitante(idSolicitante: number) {
     return this.ticketRepository.find({
       where: { idSolicitante },
+      relations: this.relaciones,
       order: { idTicket: 'DESC' },
     });
   }
@@ -345,6 +352,7 @@ export class TicketsService {
   async findByTecnico(idTecnico: number) {
     return this.ticketRepository.find({
       where: { idTecnico },
+      relations: this.relaciones,
       order: { idTicket: 'DESC' },
     });
   }
@@ -358,6 +366,7 @@ export class TicketsService {
         idTecnico: IsNull(),
         idEstado: In(ESTADOS_ABIERTOS),
       },
+      relations: this.relaciones,
       order: { idTicket: 'DESC' },
     });
   }
@@ -835,6 +844,62 @@ export class TicketsService {
   }
 
   /* ------------------------------------------------------------------
+   * Clasificación
+   * ------------------------------------------------------------------ */
+
+  rutaCategoria(ticket: Ticket): string {
+    const padre = ticket.categoria?.padre?.nombre;
+    const nombre = ticket.categoria?.nombre ?? '';
+    return padre ? `${padre} › ${nombre}` : nombre;
+  }
+
+  /*
+   * Cualquier agente puede mover el ticket a otra
+   * área o categoría.
+   */
+  async reclasificar(
+    idTicket: number,
+    dto: ReclasificarTicketDto,
+    idUsuario: number,
+  ) {
+    const ticket = await this.obtenerTicket(idTicket);
+    const categoria = await this.validarCategoria(dto.idCategoria);
+
+    if (ticket.idCategoria === categoria.idCategoria) {
+      throw new BadRequestException(
+        'El ticket ya se encuentra en esa categoría',
+      );
+    }
+
+    const anterior = `${ticket.area?.nombre ?? 'Sin área'} › ${this.rutaCategoria(ticket)}`;
+
+    await this.ticketRepository.update(idTicket, {
+      idCategoria: categoria.idCategoria,
+      idArea: categoria.idArea,
+    });
+
+    const actualizado = await this.obtenerTicket(idTicket);
+    const nuevo = `${actualizado.area?.nombre ?? ''} › ${this.rutaCategoria(actualizado)}`;
+
+    await this.bitacoraService.registrar(
+      idTicket,
+      idUsuario,
+      'Ticket reclasificado',
+      `Se movió de ${anterior} a ${nuevo}.`,
+    );
+
+    await this.notificarInterno(
+      actualizado.idTecnico,
+      idUsuario,
+      'Ticket reclasificado',
+      `El ticket ${actualizado.codigo} se movió a ${nuevo}.`,
+      idTicket,
+    );
+
+    return actualizado;
+  }
+
+  /* ------------------------------------------------------------------
    * Portal público (seguimiento con token)
    * ------------------------------------------------------------------ */
 
@@ -872,7 +937,8 @@ export class TicketsService {
       asunto: ticket.titulo,
       descripcion: ticket.descripcion,
       correo: ticket.correoSolicitante,
-      area: ticket.categoria?.nombre ?? null,
+      area: ticket.area?.nombre ?? null,
+      categoria: this.rutaCategoria(ticket),
       estado: ticket.estado?.nombre ?? this.nombreEstado(ticket.idEstado),
       idEstado: ticket.idEstado,
       prioridad: ticket.prioridad?.nombre ?? null,

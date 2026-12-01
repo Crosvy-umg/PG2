@@ -139,7 +139,13 @@ export class TicketsNotificadorService {
     const filas: [string, string | null | undefined][] = [
       ['Número', ticket.codigo],
       ['Asunto', ticket.titulo],
-      ['Área', ticket.categoria?.nombre],
+      ['Área', ticket.area?.nombre],
+      [
+        'Categoría',
+        ticket.categoria?.padre
+          ? `${ticket.categoria.padre.nombre} › ${ticket.categoria.nombre}`
+          : ticket.categoria?.nombre,
+      ],
       ['Estado', ticket.estado?.nombre],
       ['Responsable', ticket.tecnico?.usuario ?? 'Sin asignar'],
       ...(opciones.filas ?? []),
@@ -223,7 +229,10 @@ export class TicketsNotificadorService {
   }
 
   private async recargar(idTicket: number): Promise<Ticket | null> {
-    return this.ticketRepository.findOne({ where: { idTicket } });
+    return this.ticketRepository.findOne({
+      where: { idTicket },
+      relations: { categoria: { padre: true } },
+    });
   }
 
   /*

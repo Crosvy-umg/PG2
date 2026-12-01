@@ -14,6 +14,7 @@ import { Categoria } from '../../categorias/entities/categoria.entity';
 import { Prioridad } from '../../prioridades/entities/prioridad.entity';
 import { Estado } from '../../estados/entities/estado.entity';
 import { AdjuntoTicket } from './adjunto-ticket.entity';
+import { Area } from '../../areas/entities/area.entity';
 
 @Entity('tickets')
 export class Ticket {
@@ -144,6 +145,21 @@ export class Ticket {
   })
   @JoinColumn({ name: 'idCategoria' })
   categoria: Categoria;
+
+  /*
+   * Área de servicio (IT, Mantenimiento, ...).
+   * Se toma de la categoría seleccionada.
+   */
+  @Column({
+    type: 'int',
+  })
+  idArea: number;
+
+  @ManyToOne(() => Area, {
+    eager: true,
+  })
+  @JoinColumn({ name: 'idArea' })
+  area: Area;
 
   @Column({
     type: 'int',

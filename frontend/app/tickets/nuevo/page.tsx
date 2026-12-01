@@ -12,6 +12,10 @@ import { useRouter } from 'next/navigation';
 
 import AppShell from '../../../components/AppShell';
 
+import SelectorCategoria, {
+  NodoArea,
+} from '../../../components/SelectorCategoria';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -44,7 +48,10 @@ export default function NuevoTicketPage() {
     useState<Perfil | null>(null);
 
   const [categorias, setCategorias] =
-    useState<Categoria[]>([]);
+    useState<NodoArea[]>([]);
+
+  const [claveSelector, setClaveSelector] =
+    useState(0);
 
   const [titulo, setTitulo] =
     useState('');
@@ -142,7 +149,7 @@ export default function NuevoTicketPage() {
 
         const respuestaCategorias =
           await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/categorias/activas`,
+            `${process.env.NEXT_PUBLIC_API_URL}/categorias/arbol`,
             {
               headers: {
                 Authorization:
@@ -171,7 +178,7 @@ export default function NuevoTicketPage() {
           return;
         }
 
-        const categoriasData: Categoria[] =
+        const categoriasData: NodoArea[] =
           await respuestaCategorias.json();
 
         setCategorias(
@@ -443,6 +450,7 @@ export default function NuevoTicketPage() {
       setImpacto('');
       setUrgencia('');
       setIdCategoria('');
+      setClaveSelector((k) => k + 1);
       setArchivos([]);
 
       setTimeout(() => {
@@ -623,53 +631,22 @@ export default function NuevoTicketPage() {
                 )}
               </div>
 
+              <SelectorCategoria
+                key={claveSelector}
+                arbol={categorias}
+                valor={
+                  idCategoria
+                    ? Number(idCategoria)
+                    : null
+                }
+                onChange={(id) =>
+                  setIdCategoria(
+                    id ? String(id) : '',
+                  )
+                }
+              />
+
               <div className="grid gap-5 md:grid-cols-2">
-
-                {/* CATEGORÍA */}
-
-                <div>
-                  <label
-                    htmlFor="categoria"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Categoría
-                  </label>
-
-                  <select
-                    id="categoria"
-                    value={idCategoria}
-                    onChange={(event) =>
-                      setIdCategoria(
-                        event.target.value,
-                      )
-                    }
-                    disabled={
-                      categorias.length === 0
-                    }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
-                  >
-                    <option value="">
-                      {categorias.length === 0
-                        ? 'No hay categorías activas'
-                        : 'Seleccione una categoría'}
-                    </option>
-
-                    {categorias.map(
-                      (categoria) => (
-                        <option
-                          key={
-                            categoria.idCategoria
-                          }
-                          value={
-                            categoria.idCategoria
-                          }
-                        >
-                          {categoria.nombre}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </div>
 
                 {/* IMPACTO */}
 

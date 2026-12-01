@@ -10,6 +10,8 @@ import { useRouter } from 'next/navigation';
 
 import AppShell from '../../../components/AppShell';
 
+import { rutaCategoria } from '../../../lib/categoria';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -649,9 +651,7 @@ export default function GestionTicketsPage() {
 
                             <p className="mt-1 font-semibold text-slate-900">
                               {
-                                ticket
-                                  .categoria
-                                  .nombre
+                                rutaCategoria(ticket)
                               }
                             </p>
                           </div>

@@ -2,6 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+
+import SelectorCategoria, {
+  NodoArea,
+} from '../../components/SelectorCategoria';
 import {
   ChangeEvent,
   DragEvent,
@@ -11,10 +15,6 @@ import {
   useState,
 } from 'react';
 
-interface Area {
-  idCategoria: number;
-  nombre: string;
-}
 
 interface Resultado {
   codigo: string;
@@ -43,10 +43,11 @@ function formatearTamano(bytes: number) {
 }
 
 export default function SoportePublicoPage() {
-  const [areas, setAreas] = useState<Area[]>([]);
+  const [areas, setAreas] = useState<NodoArea[]>([]);
+  const [claveSelector, setClaveSelector] = useState(0);
   const [correo, setCorreo] = useState('');
   const [asunto, setAsunto] = useState('');
-  const [idCategoria, setIdCategoria] = useState('');
+  const [idCategoria, setIdCategoria] = useState<number | null>(null);
   const [descripcion, setDescripcion] = useState('');
   const [sitioWeb, setSitioWeb] = useState('');
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -107,14 +108,14 @@ export default function SoportePublicoPage() {
     setMensaje('');
 
     if (!correo.trim() || !asunto.trim() || !idCategoria || !descripcion.trim()) {
-      setMensaje('Complete correo, asunto, área y descripción.');
+      setMensaje('Complete correo, asunto, área, categoría y descripción.');
       return;
     }
 
     const datos = new FormData();
     datos.append('correo', correo.trim());
     datos.append('asunto', asunto.trim());
-    datos.append('idCategoria', idCategoria);
+    datos.append('idCategoria', String(idCategoria));
     datos.append('descripcion', descripcion.trim());
     if (sitioWeb) datos.append('sitioWeb', sitioWeb);
     archivos.forEach((archivo) => datos.append('archivos', archivo));
@@ -149,7 +150,8 @@ export default function SoportePublicoPage() {
   function nuevoTicket() {
     setResultado(null);
     setAsunto('');
-    setIdCategoria('');
+    setIdCategoria(null);
+    setClaveSelector((k) => k + 1);
     setDescripcion('');
     setArchivos([]);
     setMensaje('');
@@ -261,25 +263,12 @@ export default function SoportePublicoPage() {
               />
             </div>
 
-            <div>
-              <label htmlFor="area" className="mb-2 block text-sm font-semibold text-slate-700">
-                Área a la que va dirigido *
-              </label>
-              <select
-                id="area"
-                value={idCategoria}
-                onChange={(e) => setIdCategoria(e.target.value)}
-                required
-                className={claseCampo}
-              >
-                <option value="">Seleccione un área</option>
-                {areas.map((area) => (
-                  <option key={area.idCategoria} value={area.idCategoria}>
-                    {area.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectorCategoria
+              key={claveSelector}
+              arbol={areas}
+              valor={idCategoria}
+              onChange={setIdCategoria}
+            />
 
             <div>
               <label htmlFor="descripcion" className="mb-2 block text-sm font-semibold text-slate-700">

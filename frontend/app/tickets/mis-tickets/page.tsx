@@ -10,6 +10,8 @@ import { useRouter } from 'next/navigation';
 
 import AppShell from '../../../components/AppShell';
 
+import { rutaCategoria } from '../../../lib/categoria';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -502,10 +504,7 @@ export default function MisTicketsPage() {
 
                         <td className="px-3 py-4 align-top text-sm text-slate-700">
                           <p className="truncate">
-                            {ticket
-                              .categoria
-                              ?.nombre ??
-                              'Sin categoría'}
+                            {rutaCategoria(ticket)}
                           </p>
                         </td>
 
