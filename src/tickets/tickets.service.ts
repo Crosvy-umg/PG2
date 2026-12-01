@@ -939,6 +939,8 @@ export class TicketsService {
       correo: ticket.correoSolicitante,
       area: ticket.area?.nombre ?? null,
       categoria: this.rutaCategoria(ticket),
+      idArea: ticket.idArea,
+      idCategoria: ticket.idCategoria,
       estado: ticket.estado?.nombre ?? this.nombreEstado(ticket.idEstado),
       idEstado: ticket.idEstado,
       prioridad: ticket.prioridad?.nombre ?? null,

@@ -16,6 +16,8 @@ interface HeaderProps {
   usuario: string;
   rol: string;
   onCerrarSesion: () => void;
+  menuVisible?: boolean;
+  onAlternarMenu?: () => void;
 }
 
 interface Notificacion {
@@ -36,6 +38,8 @@ export default function Header({
   usuario,
   rol,
   onCerrarSesion,
+  menuVisible = true,
+  onAlternarMenu,
 }: HeaderProps) {
   const router = useRouter();
 
@@ -320,30 +324,53 @@ export default function Header({
   }, []);
 
   return (
-    <header className="relative z-40 h-20 border-b border-slate-200 bg-white">
-      <div className="flex h-full items-center justify-between px-6 lg:px-8">
-        <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-40 h-16 border-b border-slate-200 bg-white/95 backdrop-blur sm:h-20">
+      <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          {onAlternarMenu && (
+            <button
+              type="button"
+              onClick={onAlternarMenu}
+              aria-label={menuVisible ? 'Ocultar menú' : 'Mostrar menú'}
+              title={menuVisible ? 'Ocultar menú' : 'Mostrar menú'}
+              className="-ml-2 rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1F4697]"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                aria-hidden
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          )}
+
           <Image
             src="/Tickets/images/logo-master.png"
             alt="Master Auto"
             width={190}
             height={40}
             priority
-            className="h-auto w-[170px] object-contain sm:w-[190px]"
+            className="h-auto w-[118px] object-contain sm:w-[170px] lg:w-[190px]"
           />
 
-          <div className="hidden border-l border-slate-200 pl-4 md:block">
+          <div className="hidden border-l border-slate-200 pl-4 xl:block">
             <p className="font-semibold text-slate-900">
-              Gestión de Incidentes TI
+              Mesa de ayuda
             </p>
 
             <p className="text-xs text-slate-500">
-              Departamento de IT
+              IT · Mantenimiento · Créditos y Cobros · Mercadeo
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <div
             ref={
               contenedorNotificaciones
@@ -384,7 +411,7 @@ export default function Header({
             </button>
 
             {mostrarNotificaciones && (
-              <div className="absolute right-0 top-12 w-[360px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+              <div className="fixed inset-x-3 top-[68px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[360px]">
                 <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                   <div>
                     <p className="font-semibold text-[#1F4697]">
@@ -411,7 +438,7 @@ export default function Header({
                   )}
                 </div>
 
-                <div className="max-h-[420px] overflow-y-auto">
+                <div className="max-h-[70vh] overflow-y-auto sm:max-h-[420px]">
                   {cargandoNotificaciones &&
                   notificaciones.length ===
                     0 ? (
@@ -537,7 +564,7 @@ export default function Header({
             )}
           </div>
 
-          <div className="hidden text-right sm:block">
+          <div className="hidden text-right md:block">
             <p className="text-sm font-semibold text-slate-900">
               {usuario}
             </p>
@@ -550,9 +577,14 @@ export default function Header({
           <button
             type="button"
             onClick={onCerrarSesion}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#EC2328] hover:text-[#EC2328]"
+            className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 transition hover:border-[#EC2328] hover:text-[#EC2328] sm:px-4"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
           >
-            Cerrar sesión
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="sm:hidden" aria-hidden>
+              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />
+            </svg>
+            <span className="hidden sm:inline">Cerrar sesión</span>
           </button>
         </div>
       </div>

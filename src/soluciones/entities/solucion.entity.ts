@@ -1,0 +1,85 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+
+import { Area } from '../../areas/entities/area.entity';
+import { Categoria } from '../../categorias/entities/categoria.entity';
+import { User } from '../../users/entities/user.entity';
+
+/*
+ * Documento de solución (PDF, Word...) para que los
+ * usuarios resuelvan problemas frecuentes por su cuenta.
+ */
+@Entity('soluciones')
+export class Solucion {
+  @PrimaryGeneratedColumn()
+  idSolucion: number;
+
+  @Column({ type: 'varchar', length: 150 })
+  titulo: string;
+
+  @Column({ type: 'text', nullable: true })
+  descripcion: string | null;
+
+  @Column({ type: 'int' })
+  idArea: number;
+
+  @ManyToOne(() => Area, { eager: true })
+  @JoinColumn({ name: 'idArea' })
+  area: Area;
+
+  /*
+   * Opcional: si es null aplica a toda el área.
+   * Si es una categoría con subcategorías, aplica a todas ellas.
+   */
+  @Column({ type: 'int', nullable: true })
+  idCategoria: number | null;
+
+  @ManyToOne(() => Categoria, { nullable: true })
+  @JoinColumn({ name: 'idCategoria' })
+  categoria: Categoria | null;
+
+  @Column({ type: 'varchar', length: 255 })
+  nombreOriginal: string;
+
+  @Column({ type: 'varchar', length: 255, select: false })
+  nombreArchivo: string;
+
+  @Column({ type: 'varchar', length: 150 })
+  tipoMime: string;
+
+  @Column({ type: 'int' })
+  tamano: number;
+
+  @Column({ type: 'varchar', length: 500, select: false })
+  ruta: string;
+
+  /* Visible en el portal público sin iniciar sesión. */
+  @Column({ default: true })
+  publica: boolean;
+
+  @Column({ default: true })
+  activo: boolean;
+
+  @Column({ type: 'int', default: 0 })
+  descargas: number;
+
+  @Column({ type: 'int', nullable: true })
+  idUsuario: number | null;
+
+  @ManyToOne(() => User, { nullable: true })
+  @JoinColumn({ name: 'idUsuario' })
+  usuario: User | null;
+
+  @CreateDateColumn()
+  fechaCreacion: Date;
+
+  @UpdateDateColumn()
+  fechaActualizacion: Date;
+}

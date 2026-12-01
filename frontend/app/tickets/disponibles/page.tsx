@@ -360,7 +360,7 @@ export default function TicketsDisponiblesPage() {
             Atención técnica
           </p>
 
-          <h1 className="text-3xl font-bold text-[#1F4697]">
+          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
             Tickets disponibles
           </h1>
 
@@ -414,7 +414,7 @@ export default function TicketsDisponiblesPage() {
                   key={
                     ticket.idTicket
                   }
-                  className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
                 >
                   <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
 

@@ -520,13 +520,13 @@ export default function GestionTicketsPage() {
 
   return (
     <AppShell perfil={perfil}>
-      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-8">
           <p className="mb-1 text-sm font-semibold text-[#EC2328]">
             Gestión de tickets
           </p>
 
-          <h1 className="text-3xl font-bold text-[#1F4697]">
+          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
             Asignación de tickets
           </h1>
 

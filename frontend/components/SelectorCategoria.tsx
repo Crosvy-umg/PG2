@@ -108,6 +108,8 @@ interface SelectorCategoriaProps {
   /* Categoría final seleccionada (o null). */
   valor: number | null;
   onChange: (idCategoria: number | null) => void;
+  /* Opcional: avisa el área seleccionada. */
+  onAreaChange?: (idArea: number | null) => void;
   /* Tarjetas grandes (formularios) o selects compactos (paneles). */
   compacto?: boolean;
   deshabilitado?: boolean;
@@ -121,6 +123,7 @@ export default function SelectorCategoria({
   arbol,
   valor,
   onChange,
+  onAreaChange,
   compacto = false,
   deshabilitado = false,
 }: SelectorCategoriaProps) {
@@ -151,6 +154,7 @@ export default function SelectorCategoria({
 
   function elegirArea(id: number) {
     setIdArea(id);
+    onAreaChange?.(id);
     setIdCat(null);
     setIdSub(null);
     onChange(null);

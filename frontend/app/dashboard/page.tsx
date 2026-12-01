@@ -324,7 +324,7 @@ function Panel({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm ${className}`}>
+    <div className={`rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
@@ -913,11 +913,11 @@ export default function DashboardPage() {
   if (!esAgente) {
     return (
       <AppShell perfil={perfil}>
-        <section className="mx-auto max-w-6xl px-6 py-8 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-8 py-8 text-white shadow-lg">
+        <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-8 text-white shadow-lg">
             <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5" />
             <p className="text-sm capitalize text-blue-100">{fechaHoy}</p>
-            <h1 className="mt-1 text-3xl font-bold">{saludo}, {perfil.usuario}</h1>
+            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{saludo}, {perfil.usuario}</h1>
             <p className="mt-2 text-blue-100">Aquí puede seguir el avance de sus solicitudes.</p>
             <button
               type="button"
@@ -979,16 +979,16 @@ export default function DashboardPage() {
     <AppShell perfil={perfil}>
       <Tooltip datos={tooltip} />
 
-      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         {/* ---------- Encabezado ---------- */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-8 py-7 text-white shadow-lg">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-7 text-white shadow-lg">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/5" />
           <div className="absolute -bottom-28 right-40 h-56 w-56 rounded-full bg-white/5" />
 
           <div className="relative flex flex-wrap items-end justify-between gap-6">
             <div>
               <p className="text-sm capitalize text-blue-100">{fechaHoy}</p>
-              <h1 className="mt-1 text-3xl font-bold tracking-tight">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
                 {saludo}, {perfil.usuario}
               </h1>
               <p className="mt-2 flex items-center gap-2 text-sm text-blue-100">
@@ -1028,7 +1028,7 @@ export default function DashboardPage() {
 
           {/* Filtro por área */}
           {areas.length > 0 && (
-            <div className="relative mt-6 flex flex-wrap gap-2">
+            <div className="relative -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               {[{ idArea: 0, nombre: 'Todas las áreas', abiertos: todos.filter((t) => ABIERTOS.includes(t.idEstado)).length }, ...areas].map((a) => {
                 const activa = (filtroArea ?? 0) === a.idArea;
                 return (
@@ -1039,7 +1039,7 @@ export default function DashboardPage() {
                       setFiltroArea(a.idArea || null);
                       setFiltroAgente(null);
                     }}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       activa ? 'bg-white text-[#1F4697] shadow' : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20'
                     }`}
                   >
@@ -1210,7 +1210,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => irABandeja('abiertos', a.nombre)}
-                      className="grid w-full grid-cols-[minmax(0,11rem)_1fr_2rem] items-center gap-3 rounded-lg px-1 py-0.5 text-left text-sm transition hover:bg-slate-50"
+                      className="grid w-full grid-cols-[minmax(0,7.5rem)_1fr_2rem] sm:grid-cols-[minmax(0,11rem)_1fr_2rem] items-center gap-3 rounded-lg px-1 py-0.5 text-left text-sm transition hover:bg-slate-50"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {a.nombre === 'Sin asignar' ? (
@@ -1261,8 +1261,8 @@ export default function DashboardPage() {
         {/* ---------- Bandeja + actividad ---------- */}
         <div className="mt-6 grid gap-6 xl:grid-cols-4">
           <div id="bandeja" className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm xl:col-span-3">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 pt-5">
-              <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 pt-4 sm:px-6 sm:pt-5">
+              <div className="-mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0">
                 {pestanas.map((p) => (
                   <button
                     key={p.id}
@@ -1271,7 +1271,7 @@ export default function DashboardPage() {
                       setBandeja(p.id);
                       setFiltroAgente(null);
                     }}
-                    className={`-mb-px border-b-2 px-3 pb-3 text-sm font-semibold transition ${
+                    className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-3 text-sm font-semibold transition ${
                       bandeja === p.id ? 'border-[#1F4697] text-[#1F4697]' : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -1317,7 +1317,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="max-h-[560px] overflow-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[720px] text-sm">
                   <thead className="sticky top-0 z-[1] bg-slate-50/95 text-left text-[11px] uppercase tracking-wider text-slate-500 backdrop-blur">
                     <tr>
                       <th className="px-6 py-3 font-semibold">Ticket</th>

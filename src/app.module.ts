@@ -20,6 +20,7 @@ import { NotificacionesModule } from './notificaciones/notificaciones.module';
 import { ComentariosModule } from './comentarios/comentarios.module';
 import { AnaliticaModule } from './analitica/analitica.module';
 import { CorreoModule } from './correo/correo.module';
+import { SolucionesModule } from './soluciones/soluciones.module';
 
 @Module({
   imports: [
@@ -84,6 +85,7 @@ import { CorreoModule } from './correo/correo.module';
     NotificacionesModule,
     ComentariosModule,
     AnaliticaModule,
+    SolucionesModule,
   ],
 })
 export class AppModule {}

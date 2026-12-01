@@ -6,6 +6,8 @@ import Link from 'next/link';
 import SelectorCategoria, {
   NodoArea,
 } from '../../components/SelectorCategoria';
+
+import SolucionesSugeridas from '../../components/SolucionesSugeridas';
 import {
   ChangeEvent,
   DragEvent,
@@ -45,6 +47,7 @@ function formatearTamano(bytes: number) {
 export default function SoportePublicoPage() {
   const [areas, setAreas] = useState<NodoArea[]>([]);
   const [claveSelector, setClaveSelector] = useState(0);
+  const [idAreaElegida, setIdAreaElegida] = useState<number | null>(null);
   const [correo, setCorreo] = useState('');
   const [asunto, setAsunto] = useState('');
   const [idCategoria, setIdCategoria] = useState<number | null>(null);
@@ -172,20 +175,22 @@ export default function SoportePublicoPage() {
             className="h-9 w-auto object-contain"
             priority
           />
-          <Link
-            href="/"
-            className="text-sm font-semibold text-[#1F4697] hover:underline"
-          >
-            Iniciar sesión
-          </Link>
+          <nav className="flex items-center gap-4 text-sm font-semibold">
+            <Link href="/soporte/soluciones" className="text-[#1F4697] hover:underline">
+              Soluciones
+            </Link>
+            <Link href="/" className="text-slate-600 hover:underline">
+              Iniciar sesión
+            </Link>
+          </nav>
         </div>
       </header>
 
       <section className="mx-auto max-w-3xl px-4 py-8">
         <p className="mb-1 text-sm font-semibold text-[#EC2328]">
-          Mesa de ayuda TI
+          Mesa de ayuda
         </p>
-        <h1 className="text-3xl font-bold text-[#1F4697]">
+        <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
           Nuevo ticket de soporte
         </h1>
         <p className="mt-2 text-[#61605E]">
@@ -227,7 +232,7 @@ export default function SoportePublicoPage() {
         ) : (
           <form
             onSubmit={enviar}
-            className="mt-8 space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="mt-8 space-y-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
             noValidate
           >
             <div>
@@ -268,6 +273,14 @@ export default function SoportePublicoPage() {
               arbol={areas}
               valor={idCategoria}
               onChange={setIdCategoria}
+              onAreaChange={setIdAreaElegida}
+            />
+
+            <SolucionesSugeridas
+              publico
+              idArea={idAreaElegida}
+              idCategoria={idCategoria}
+              titulo="Antes de enviar, revise estas soluciones"
             />
 
             <div>

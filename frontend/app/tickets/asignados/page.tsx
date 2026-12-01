@@ -269,7 +269,7 @@ export default function TicketsAsignadosPage() {
             Atención técnica
           </p>
 
-          <h1 className="text-3xl font-bold text-[#1F4697]">
+          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
             Mis tickets asignados
           </h1>
 

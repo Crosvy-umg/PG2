@@ -1,0 +1,171 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+
+import { FileInterceptor } from '@nestjs/platform-express';
+
+import type { Response } from 'express';
+
+import { createReadStream, existsSync } from 'fs';
+
+import { resolve } from 'path';
+
+import { SolucionesService } from './soluciones.service';
+import { CreateSolucionDto, UpdateSolucionDto } from './dto/solucion.dto';
+import { opcionesDocumentoSolucion } from './soluciones.config';
+
+import { JwtAuthGuard } from '../auth/auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { ROLES_AGENTE, esAgente } from '../common/roles.constants';
+
+const numero = (v?: string) => (v && Number(v) > 0 ? Number(v) : undefined);
+
+/*
+ * Envía el documento al navegador (inline para PDF).
+ */
+async function enviarArchivo(
+  datos: { nombreOriginal: string; tipoMime: string; ruta: string },
+  response: Response,
+) {
+  const ruta = resolve(process.cwd(), datos.ruta);
+
+  if (!existsSync(ruta)) {
+    throw new BadRequestException('El archivo ya no está disponible.');
+  }
+
+  response.set({
+    'Content-Type': datos.tipoMime,
+    'Content-Disposition': `${
+      datos.tipoMime === 'application/pdf' ? 'inline' : 'attachment'
+    }; filename*=UTF-8''${encodeURIComponent(datos.nombreOriginal)}`,
+  });
+
+  return new StreamableFile(createReadStream(ruta));
+}
+
+@Controller('soluciones')
+export class SolucionesController {
+  constructor(private readonly solucionesService: SolucionesService) {}
+
+  /*
+   * Cualquier usuario con sesión consulta las soluciones activas.
+   * Los agentes pueden incluir las archivadas con ?todas=true.
+   */
+  @Get()
+  @UseGuards(JwtAuthGuard)
+  listar(
+    @Req() request: any,
+    @Query('idArea') idArea?: string,
+    @Query('idCategoria') idCategoria?: string,
+    @Query('q') q?: string,
+    @Query('todas') todas?: string,
+  ) {
+    return this.solucionesService.listar({
+      idArea: numero(idArea),
+      idCategoria: numero(idCategoria),
+      q,
+      incluirInactivas: todas === 'true' && esAgente(request.user.rol),
+    });
+  }
+
+  @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  @UseInterceptors(FileInterceptor('archivo', opcionesDocumentoSolucion))
+  crear(
+    @Body() dto: CreateSolucionDto,
+    @UploadedFile() archivo: Express.Multer.File,
+    @Req() request: any,
+  ) {
+    return this.solucionesService.crear(dto, archivo, request.user.sub);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  actualizar(
+    @Param('id', ParseIntPipe) idSolucion: number,
+    @Body() dto: UpdateSolucionDto,
+  ) {
+    return this.solucionesService.actualizar(idSolucion, dto);
+  }
+
+  @Get(':id/archivo')
+  @UseGuards(JwtAuthGuard)
+  async descargar(
+    @Param('id', ParseIntPipe) idSolucion: number,
+    @Req() request: any,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const datos = await this.solucionesService.archivo(
+      idSolucion,
+      !esAgente(request.user.rol),
+    );
+    return enviarArchivo(datos, response);
+  }
+}
+
+/*
+ * Soluciones públicas: portal sin iniciar sesión.
+ */
+@Controller('publico/soluciones')
+export class SolucionesPublicoController {
+  constructor(private readonly solucionesService: SolucionesService) {}
+
+  @Get()
+  async listar(
+    @Query('idArea') idArea?: string,
+    @Query('idCategoria') idCategoria?: string,
+    @Query('q') q?: string,
+  ) {
+    const lista = await this.solucionesService.listar({
+      idArea: numero(idArea),
+      idCategoria: numero(idCategoria),
+      q,
+      soloPublicas: true,
+    });
+
+    return lista.map((s) => ({
+      idSolucion: s.idSolucion,
+      titulo: s.titulo,
+      descripcion: s.descripcion,
+      area: s.area ? { idArea: s.area.idArea, nombre: s.area.nombre } : null,
+      categoria: s.categoria
+        ? {
+            idCategoria: s.categoria.idCategoria,
+            nombre: s.categoria.nombre,
+            padre: s.categoria.padre ? { nombre: s.categoria.padre.nombre } : null,
+          }
+        : null,
+      nombreOriginal: s.nombreOriginal,
+      tipoMime: s.tipoMime,
+      tamano: s.tamano,
+      descargas: s.descargas,
+      fechaActualizacion: s.fechaActualizacion,
+    }));
+  }
+
+  @Get(':id/archivo')
+  async descargar(
+    @Param('id', ParseIntPipe) idSolucion: number,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const datos = await this.solucionesService.archivo(idSolucion, true);
+    return enviarArchivo(datos, response);
+  }
+}

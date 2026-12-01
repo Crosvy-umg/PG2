@@ -287,7 +287,7 @@ export default function EstadosPage() {
 
         {/* Indicadores */}
         <div className="mb-8 grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-3 h-1 w-10 rounded-full bg-[#1F4697]" />
 
             <p className="text-sm text-[#61605E]">
@@ -299,7 +299,7 @@ export default function EstadosPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-3 h-1 w-10 rounded-full bg-green-500" />
 
             <p className="text-sm text-[#61605E]">
@@ -315,7 +315,7 @@ export default function EstadosPage() {
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           {/* Información */}
           <div>
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-4 h-1 w-10 rounded-full bg-red-500" />
 
               <h2 className="text-lg font-bold text-[#1F4697]">
@@ -331,7 +331,7 @@ export default function EstadosPage() {
               </p>
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <h3 className="font-bold text-[#1F4697]">
                 Importante
               </h3>
@@ -385,8 +385,8 @@ export default function EstadosPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <table className="w-full table-fixed">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                <table className="w-full min-w-[560px] table-fixed">
                   <thead className="border-b border-slate-200 bg-slate-50">
                     <tr>
                       <th className="w-[12%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">

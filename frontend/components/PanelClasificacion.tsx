@@ -83,7 +83,7 @@ export default function PanelClasificacion({
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
 
       <div className="flex items-start justify-between gap-3">

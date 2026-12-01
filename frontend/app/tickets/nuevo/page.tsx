@@ -16,6 +16,8 @@ import SelectorCategoria, {
   NodoArea,
 } from '../../../components/SelectorCategoria';
 
+import SolucionesSugeridas from '../../../components/SolucionesSugeridas';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -52,6 +54,9 @@ export default function NuevoTicketPage() {
 
   const [claveSelector, setClaveSelector] =
     useState(0);
+
+  const [idAreaElegida, setIdAreaElegida] =
+    useState<number | null>(null);
 
   const [titulo, setTitulo] =
     useState('');
@@ -483,7 +488,7 @@ export default function NuevoTicketPage() {
 
   return (
     <AppShell perfil={perfil}>
-      <section className="mx-auto max-w-5xl px-6 py-8 lg:px-8">
+      <section className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
 
         {/* ENCABEZADO */}
 
@@ -492,7 +497,7 @@ export default function NuevoTicketPage() {
             Registro de incidentes
           </p>
 
-          <h1 className="text-3xl font-bold text-[#1F4697]">
+          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
             Crear nuevo ticket
           </h1>
 
@@ -644,6 +649,17 @@ export default function NuevoTicketPage() {
                     id ? String(id) : '',
                   )
                 }
+                onAreaChange={setIdAreaElegida}
+              />
+
+              <SolucionesSugeridas
+                idArea={idAreaElegida}
+                idCategoria={
+                  idCategoria
+                    ? Number(idCategoria)
+                    : null
+                }
+                titulo="Antes de crear el ticket, revise estas soluciones"
               />
 
               <div className="grid gap-5 md:grid-cols-2">

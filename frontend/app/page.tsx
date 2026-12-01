@@ -114,15 +114,15 @@ export default function Home() {
             </p>
 
             <h1 className="text-5xl font-bold leading-tight text-white">
-              Gestión de
+              Mesa de
               <br />
-              Incidentes TI
+              ayuda
             </h1>
 
             <p className="mt-6 max-w-xl text-lg leading-8 text-blue-100">
-              Plataforma para el registro,
-              seguimiento y atención de
-              incidentes tecnológicos de
+              Registro, seguimiento y atención
+              de solicitudes de IT, Mantenimiento,
+              Créditos y Cobros y Mercadeo de
               Grupo Master.
             </p>
 
@@ -151,20 +151,20 @@ export default function Home() {
               <div className="mx-auto mt-5 h-1 w-16 rounded-full bg-[#EC2328]" />
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xl sm:p-10">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-10">
               <div className="mb-8">
                 <p className="mb-2 text-sm font-bold text-[#EC2328]">
                   Acceso al sistema
                 </p>
 
-                <h2 className="text-3xl font-bold text-[#1F4697]">
+                <h2 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
                   Iniciar sesión
                 </h2>
 
                 <p className="mt-2 text-sm leading-6 text-[#61605E]">
                   Ingrese sus credenciales
-                  para acceder a la plataforma
-                  de Gestión de Incidentes TI.
+                  para acceder a la mesa de
+                  ayuda de Grupo Master.
                 </p>
               </div>
 
@@ -251,6 +251,16 @@ export default function Home() {
                   className="mt-3 w-full rounded-lg bg-[#EC2328] px-4 py-3 font-semibold text-white transition hover:bg-red-700"
                 >
                   Nuevo ticket de soporte
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push('/soporte/soluciones')
+                  }
+                  className="mt-2 w-full rounded-lg px-4 py-2 text-sm font-semibold text-[#1F4697] transition hover:bg-blue-50"
+                >
+                  Buscar soluciones
                 </button>
               </div>
 

@@ -244,12 +244,12 @@ export default function CategoriasPage() {
 
   return (
     <AppShell perfil={perfil}>
-      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-8">
           <p className="mb-1 text-sm font-semibold text-[#EC2328]">
             Administración
           </p>
-          <h1 className="text-3xl font-bold text-[#1F4697]">
+          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
             Áreas y categorías
           </h1>
           <p className="mt-2 text-[#61605E]">
@@ -393,7 +393,7 @@ export default function CategoriasPage() {
             {/* Formulario */}
             <form
               onSubmit={crear}
-              className="h-fit rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+              className="h-fit rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
             >
               <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
               <h2 className="text-lg font-bold text-[#1F4697]">

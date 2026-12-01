@@ -22,6 +22,8 @@ import PanelClasificacion from '@/components/PanelClasificacion';
 
 import { rutaCategoria } from '@/lib/categoria';
 
+import SolucionesSugeridas from '@/components/SolucionesSugeridas';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -1562,7 +1564,7 @@ export default function DetalleTicketPage() {
 
   return (
     <AppShell perfil={perfil}>
-      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         {/* ENCABEZADO */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -1571,7 +1573,7 @@ export default function DetalleTicketPage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-bold text-[#1F4697]">
+              <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
                 {ticket.codigo}
               </h1>
 
@@ -1693,8 +1695,21 @@ export default function DetalleTicketPage() {
               </div>
             </div>
 
+            {/* SOLUCIONES RELACIONADAS */}
+            {[1, 2, 3, 4].includes(ticket.estado.idEstado) && (
+              <SolucionesSugeridas
+                idCategoria={ticket.categoria.idCategoria}
+                titulo={esTecnico ? 'Soluciones relacionadas' : 'Mientras atendemos su ticket'}
+                subtitulo={
+                  esTecnico
+                    ? 'Documentos de la base de conocimiento para esta categoría.'
+                    : 'Estos documentos podrían ayudarle a resolverlo de inmediato.'
+                }
+              />
+            )}
+
             {/* ARCHIVOS ADJUNTOS */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold text-[#1F4697]">
@@ -1988,7 +2003,7 @@ export default function DetalleTicketPage() {
             )}
 
             {/* BITÁCORA */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5">
                 <h2 className="text-xl font-bold text-[#1F4697]">
                   Bitácora
@@ -2050,7 +2065,7 @@ export default function DetalleTicketPage() {
             </div>
 
             {/* COMENTARIOS */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold text-[#1F4697]">
@@ -2242,7 +2257,7 @@ export default function DetalleTicketPage() {
           {/* COLUMNA DERECHA */}
           <div className="space-y-6">
             {/* FECHAS */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-4 h-1 w-10 rounded-full bg-[#1F4697]" />
 
               <h2 className="text-lg font-bold text-[#1F4697]">
@@ -2361,7 +2376,7 @@ export default function DetalleTicketPage() {
               )}
 
             {/* GESTIÓN */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
 
               <h2 className="text-lg font-bold text-[#1F4697]">

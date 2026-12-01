@@ -565,7 +565,7 @@ export default function PrioridadesPage() {
 
         <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <div>
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 h-1 w-10 rounded-full bg-red-500" />
 
               <h2 className="text-xl font-bold text-[#1F4697]">
@@ -690,8 +690,8 @@ export default function PrioridadesPage() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <table className="w-full table-fixed">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full min-w-[640px] table-fixed">
                 <thead className="border-b border-slate-200 bg-slate-50">
                   <tr>
                     <th className="w-[10%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">

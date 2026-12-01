@@ -176,7 +176,7 @@ export default function PanelAsignacion({
     String(idPrioridadActual ?? '') === idPrioridad;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
 
       <h2 className="text-lg font-bold text-[#1F4697]">Asignación</h2>

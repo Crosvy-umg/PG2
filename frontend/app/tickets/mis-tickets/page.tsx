@@ -284,7 +284,7 @@ export default function MisTicketsPage() {
 
   return (
     <AppShell perfil={perfil}>
-      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         {/* ENCABEZADO */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -292,7 +292,7 @@ export default function MisTicketsPage() {
               Seguimiento de incidentes
             </p>
 
-            <h1 className="text-3xl font-bold text-[#1F4697]">
+            <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
               Mis tickets
             </h1>
 
@@ -430,7 +430,7 @@ export default function MisTicketsPage() {
         ) : (
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="w-full overflow-x-auto">
-              <table className="w-full table-fixed">
+              <table className="w-full min-w-[760px] table-fixed">
                 <thead className="border-b border-slate-200 bg-slate-50">
                   <tr>
                     <th className="w-[8%] px-3 py-4 text-left text-sm font-semibold text-[#1F4697]">

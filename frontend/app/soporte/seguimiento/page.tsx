@@ -5,12 +5,17 @@ import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
+import SolucionesSugeridas from '../../../components/SolucionesSugeridas';
+
 interface TicketPublico {
   codigo: string;
   asunto: string;
   descripcion: string;
   correo: string | null;
   area: string | null;
+  categoria?: string | null;
+  idArea?: number | null;
+  idCategoria?: number | null;
   estado: string;
   idEstado: number;
   prioridad: string | null;
@@ -165,7 +170,7 @@ function Seguimiento() {
 
   return (
     <div className="mt-6 space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[#EC2328]">{ticket.codigo}</p>
@@ -185,7 +190,9 @@ function Seguimiento() {
         <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-[#61605E]">Área</dt>
-            <dd className="font-semibold text-slate-900">{ticket.area ?? '—'}</dd>
+            <dd className="font-semibold text-slate-900">
+              {[ticket.area, ticket.categoria].filter(Boolean).join(' › ') || '—'}
+            </dd>
           </div>
           <div>
             <dt className="text-xs text-[#61605E]">Responsable</dt>
@@ -225,6 +232,16 @@ function Seguimiento() {
           </div>
         )}
       </div>
+
+      {[1, 2, 3, 4].includes(ticket.idEstado) && (
+        <SolucionesSugeridas
+          publico
+          idArea={ticket.idArea}
+          idCategoria={ticket.idCategoria}
+          titulo="Mientras atendemos su ticket"
+          subtitulo="Estos documentos podrían ayudarle a resolverlo de inmediato."
+        />
+      )}
 
       {ticket.resolucion && (
         <div className="rounded-xl border border-green-200 bg-green-50 p-6">
@@ -295,7 +312,7 @@ function Seguimiento() {
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <h2 className="font-bold text-[#1F4697]">Historial</h2>
         <ol className="mt-4 space-y-3 border-l-2 border-slate-200 pl-4">
           {ticket.historial.map((h, i) => (

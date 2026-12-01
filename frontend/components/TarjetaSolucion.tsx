@@ -1,0 +1,165 @@
+'use client';
+
+import { useState } from 'react';
+
+export interface Solucion {
+  idSolucion: number;
+  titulo: string;
+  descripcion: string | null;
+  area: { idArea: number; nombre: string } | null;
+  categoria: {
+    idCategoria: number;
+    nombre: string;
+    padre?: { nombre: string } | null;
+  } | null;
+  nombreOriginal: string;
+  tipoMime: string;
+  tamano: number;
+  descargas: number;
+  publica?: boolean;
+  activo?: boolean;
+  fechaActualizacion: string;
+  usuario?: { id: number; usuario: string } | null;
+}
+
+export function tipoDocumento(mime: string, nombre: string) {
+  const ext = nombre.split('.').pop()?.toLowerCase() ?? '';
+  if (mime === 'application/pdf' || ext === 'pdf')
+    return { etiqueta: 'PDF', fondo: 'bg-red-50', texto: 'text-red-700' };
+  if (mime.includes('word') || ['doc', 'docx'].includes(ext))
+    return { etiqueta: 'DOC', fondo: 'bg-blue-50', texto: 'text-blue-700' };
+  if (mime.includes('sheet') || mime.includes('excel') || ['xls', 'xlsx'].includes(ext))
+    return { etiqueta: 'XLS', fondo: 'bg-emerald-50', texto: 'text-emerald-700' };
+  if (mime.includes('presentation') || mime.includes('powerpoint') || ['ppt', 'pptx'].includes(ext))
+    return { etiqueta: 'PPT', fondo: 'bg-orange-50', texto: 'text-orange-700' };
+  return { etiqueta: ext.toUpperCase() || 'DOC', fondo: 'bg-slate-100', texto: 'text-slate-700' };
+}
+
+export function formatearTamano(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function rutaSolucion(s: Solucion) {
+  return [s.area?.nombre, s.categoria?.padre?.nombre, s.categoria?.nombre]
+    .filter(Boolean)
+    .join(' › ');
+}
+
+/*
+ * Abre el documento. Con sesión se descarga con el token
+ * (Authorization); en el portal público se usa el enlace directo.
+ */
+export async function abrirSolucion(s: Solucion, publico: boolean) {
+  const base = process.env.NEXT_PUBLIC_API_URL;
+
+  if (publico) {
+    window.open(`${base}/publico/soluciones/${s.idSolucion}/archivo`, '_blank', 'noopener');
+    return;
+  }
+
+  const token = localStorage.getItem('access_token');
+  const ventana = s.tipoMime === 'application/pdf' ? window.open('', '_blank') : null;
+
+  const respuesta = await fetch(`${base}/soluciones/${s.idSolucion}/archivo`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!respuesta.ok) {
+    ventana?.close();
+    throw new Error('No fue posible abrir el documento.');
+  }
+
+  const url = URL.createObjectURL(await respuesta.blob());
+
+  if (ventana) {
+    ventana.location.href = url;
+  } else {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = s.nombreOriginal;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export default function TarjetaSolucion({
+  solucion,
+  publico = false,
+  compacta = false,
+  acciones,
+}: {
+  solucion: Solucion;
+  publico?: boolean;
+  compacta?: boolean;
+  acciones?: React.ReactNode;
+}) {
+  const [abriendo, setAbriendo] = useState(false);
+  const [error, setError] = useState('');
+  const tipo = tipoDocumento(solucion.tipoMime, solucion.nombreOriginal);
+
+  async function abrir() {
+    setAbriendo(true);
+    setError('');
+    try {
+      await abrirSolucion(solucion, publico);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No fue posible abrir el documento.');
+    } finally {
+      setAbriendo(false);
+    }
+  }
+
+  return (
+    <div
+      className={`flex flex-wrap gap-3 rounded-2xl border bg-white transition sm:flex-nowrap sm:gap-4 ${
+        solucion.activo === false ? 'border-dashed border-slate-300 opacity-70' : 'border-slate-200/80 hover:shadow-md'
+      } ${compacta ? 'p-3' : 'p-5'}`}
+    >
+      <span
+        className={`flex shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${tipo.fondo} ${tipo.texto} ${
+          compacta ? 'h-10 w-10' : 'h-12 w-12'
+        }`}
+      >
+        {tipo.etiqueta}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className={`font-semibold text-slate-900 ${compacta ? 'text-sm' : ''}`}>{solucion.titulo}</p>
+          {solucion.activo === false && (
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">Archivada</span>
+          )}
+          {solucion.publica === false && solucion.activo !== false && (
+            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">Solo interna</span>
+          )}
+        </div>
+        <p className="mt-0.5 text-xs text-[#1F4697]">{rutaSolucion(solucion)}</p>
+        {!compacta && solucion.descripcion && (
+          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{solucion.descripcion}</p>
+        )}
+        <p className="mt-2 text-[11px] text-slate-400">
+          {solucion.nombreOriginal} · {formatearTamano(solucion.tamano)} · {solucion.descargas}{' '}
+          {solucion.descargas === 1 ? 'consulta' : 'consultas'}
+        </p>
+        {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
+        {acciones && <div className="mt-3 flex flex-wrap gap-2">{acciones}</div>}
+      </div>
+
+      <div className="w-full shrink-0 sm:w-auto">
+        <button
+          type="button"
+          onClick={abrir}
+          disabled={abriendo}
+          className="w-full rounded-lg bg-[#1F4697] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900 disabled:bg-slate-400 sm:w-auto"
+        >
+          {abriendo ? 'Abriendo…' : 'Ver documento'}
+        </button>
+      </div>
+    </div>
+  );
+}
