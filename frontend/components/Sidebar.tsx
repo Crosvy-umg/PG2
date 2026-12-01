@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useEffect } from 'react';
 
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -184,6 +185,12 @@ export default function Sidebar({
     }
     return false;
   }
+
+  /* Carga por adelantado las pantallas del menú: cambiar de opción es inmediato. */
+  const rutasVisibles = opciones.filter((o) => o.visible).map((o) => o.ruta).join('|');
+  useEffect(() => {
+    rutasVisibles.split('|').forEach((ruta) => router.prefetch(ruta));
+  }, [rutasVisibles, router]);
 
   function navegar(ruta: string) {
     onCerrarMovil();

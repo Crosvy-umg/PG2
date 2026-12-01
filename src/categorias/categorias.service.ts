@@ -11,6 +11,7 @@ import { Categoria } from './entities/categoria.entity';
 import { CreateCategoriaDto } from './dto/create-categoria.dto';
 import { UpdateCategoriaStatusDto } from './dto/update-categoria-status.dto';
 import { Area } from '../areas/entities/area.entity';
+import { CreateAreaDto, UpdateAreaDto } from './dto/area.dto';
 
 export interface NodoCategoria {
   idCategoria: number;
@@ -155,15 +156,77 @@ export class CategoriasService {
         .map(aNodo),
     });
 
-    return areas.map((area) => ({
-      idArea: area.idArea,
-      nombre: area.nombre,
-      descripcion: area.descripcion,
-      activo: area.activo,
-      categorias: categorias
-        .filter((c) => c.idArea === area.idArea && !c.idCategoriaPadre)
-        .map(aNodo),
-    }));
+    return areas
+      .map((area) => ({
+        idArea: area.idArea,
+        nombre: area.nombre,
+        descripcion: area.descripcion,
+        activo: area.activo,
+        categorias: categorias
+          .filter((c) => c.idArea === area.idArea && !c.idCategoriaPadre)
+          .map(aNodo),
+      }))
+      /* En los formularios no se muestran áreas sin categorías. */
+      .filter((nodo) => !soloActivas || nodo.categorias.length > 0);
+  }
+
+  /*
+   * Crea un área nueva (al final de la lista).
+   */
+  async crearArea(dto: CreateAreaDto) {
+    const nombre = dto.nombre.trim();
+    await this.validarNombreArea(nombre);
+
+    const ultima = await this.areaRepository.find({ order: { orden: 'DESC' }, take: 1 });
+
+    return this.areaRepository.save(
+      this.areaRepository.create({
+        nombre,
+        descripcion: dto.descripcion?.trim() || null,
+        activo: true,
+        orden: (ultima[0]?.orden ?? 0) + 1,
+      }),
+    );
+  }
+
+  /*
+   * Renombra, cambia la descripción o activa/desactiva un área.
+   */
+  async actualizarArea(idArea: number, dto: UpdateAreaDto) {
+    const area = await this.areaRepository.findOne({ where: { idArea } });
+
+    if (!area) {
+      throw new NotFoundException('El área no existe');
+    }
+
+    if (dto.nombre !== undefined) {
+      const nombre = dto.nombre.trim();
+      if (nombre.toLowerCase() !== area.nombre.toLowerCase()) {
+        await this.validarNombreArea(nombre);
+      }
+      area.nombre = nombre;
+    }
+
+    if (dto.descripcion !== undefined) {
+      area.descripcion = dto.descripcion.trim() || null;
+    }
+
+    if (dto.activo !== undefined) {
+      area.activo = dto.activo;
+    }
+
+    return this.areaRepository.save(area);
+  }
+
+  private async validarNombreArea(nombre: string) {
+    const existe = await this.areaRepository
+      .createQueryBuilder('a')
+      .where('LOWER(a.nombre) = LOWER(:nombre)', { nombre })
+      .getCount();
+
+    if (existe) {
+      throw new BadRequestException('Ya existe un área con ese nombre');
+    }
   }
 
   /*

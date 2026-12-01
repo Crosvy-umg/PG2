@@ -55,20 +55,52 @@ export function rutaSolucion(s: Solucion) {
 /*
  * Obtiene el archivo (con token si hay sesión).
  */
-export async function obtenerBlobSolucion(s: Solucion, publico: boolean) {
+/* Documentos ya descargados en esta visita (se reutilizan al reabrir). */
+const blobsDescargados = new Map<string, Blob>();
+
+export async function obtenerBlobSolucion(
+  s: Solucion,
+  publico: boolean,
+  opciones: { signal?: AbortSignal; onProgreso?: (porcentaje: number) => void } = {},
+) {
+  const clave = `${s.idSolucion}-${s.fechaActualizacion}`;
+  const guardado = blobsDescargados.get(clave);
+  if (guardado) return guardado;
+
   const base = process.env.NEXT_PUBLIC_API_URL;
   const token = publico ? null : localStorage.getItem('access_token');
 
   const respuesta = await fetch(
     `${base}/${publico ? 'publico/' : ''}soluciones/${s.idSolucion}/archivo`,
-    { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: opciones.signal },
   );
 
   if (!respuesta.ok) {
     throw new Error('No fue posible obtener el documento.');
   }
 
-  return respuesta.blob();
+  const total = Number(respuesta.headers.get('Content-Length')) || s.tamano || 0;
+  let blob: Blob;
+
+  if (respuesta.body && opciones.onProgreso && total > 0) {
+    const lector = respuesta.body.getReader();
+    const partes: BlobPart[] = [];
+    let recibido = 0;
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      partes.push(value);
+      recibido += value.length;
+      opciones.onProgreso(Math.min(99, Math.round((recibido / total) * 100)));
+    }
+    blob = new Blob(partes, { type: respuesta.headers.get('Content-Type') ?? s.tipoMime });
+  } else {
+    blob = await respuesta.blob();
+  }
+
+  opciones.onProgreso?.(100);
+  blobsDescargados.set(clave, blob);
+  return blob;
 }
 
 export async function descargarSolucion(s: Solucion, publico: boolean) {

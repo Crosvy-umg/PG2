@@ -73,6 +73,9 @@ export default function VisorDocumento({
   accionExtra?: React.ReactNode;
 }) {
   const [vista, setVista] = useState<Vista>({ tipo: 'cargando' });
+  const [progreso, setProgreso] = useState<number | null>(null);
+  const [lento, setLento] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [hoja, setHoja] = useState(0);
   const [descargando, setDescargando] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -194,6 +197,12 @@ export default function VisorDocumento({
   /* Cargar el documento. */
   useEffect(() => {
     let vigente = true;
+    const cancelar = new AbortController();
+    setVista({ tipo: 'cargando' });
+    setProgreso(null);
+    setLento(false);
+    /* Si tarda, se ofrece reintentar en lugar de esperar sin fin. */
+    const avisoLento = setTimeout(() => vigente && setLento(true), 15000);
 
     async function cargar() {
       try {
@@ -202,7 +211,7 @@ export default function VisorDocumento({
           const token = publico ? null : localStorage.getItem('access_token');
           const r = await fetch(
             `${base}/${publico ? 'publico/' : ''}soluciones/${solucion.idSolucion}/contenido`,
-            { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+            { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: cancelar.signal },
           );
           if (r.ok) {
             const data = await r.json();
@@ -228,8 +237,13 @@ export default function VisorDocumento({
           return;
         }
 
-        const blob = await obtenerBlobSolucion(solucion, publico);
+        const blob = await obtenerBlobSolucion(solucion, publico, {
+          signal: cancelar.signal,
+          onProgreso: (p) => vigente && setProgreso(p),
+        });
         if (!vigente) return;
+        clearTimeout(avisoLento);
+        setLento(false);
 
         if (esPdf) {
           asegurarPolyfills();
@@ -272,14 +286,18 @@ export default function VisorDocumento({
       }
     }
 
-    cargar();
+    cargar().finally(() => clearTimeout(avisoLento));
 
     return () => {
       vigente = false;
+      cancelar.abort();
+      clearTimeout(avisoLento);
       pdf.current?.destroy().catch(() => undefined);
       pdf.current = null;
     };
-  }, [solucion, publico]);
+    /* Solo cambia si es otro documento (no por cada render del padre). */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [solucion.idSolucion, solucion.fechaActualizacion, publico, intento]);
 
   /* Word: se dibuja a tamaño real de página y se ajusta al ancho con zoom. */
   useEffect(() => {
@@ -443,18 +461,51 @@ export default function VisorDocumento({
         {/* Contenido */}
         <div ref={desplazable} className="relative flex-1 overflow-auto bg-slate-200/70" style={{ touchAction: 'pan-x pan-y' }}>
           {vista.tipo === 'cargando' && (
-            <div className="flex h-full items-center justify-center gap-3 text-sm text-slate-500">
-              <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1F4697]" />
-              Abriendo documento…
+            <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center text-sm text-slate-500">
+              <div className="flex items-center gap-3">
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1F4697]" />
+                {progreso !== null && progreso < 100 ? `Descargando documento… ${progreso}%` : 'Abriendo documento…'}
+              </div>
+              {progreso !== null && progreso < 100 && (
+                <div className="h-1.5 w-56 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full rounded-full bg-[#1F4697] transition-all" style={{ width: `${progreso}%` }} />
+                </div>
+              )}
+              {lento && (
+                <div className="max-w-sm space-y-3">
+                  <p>Está tardando más de lo normal. Puede volver a intentarlo o descargar el archivo.</p>
+                  <div className="flex justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIntento((n) => n + 1)}
+                      className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white"
+                    >
+                      Reintentar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={descargar}
+                      className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+                    >
+                      Descargar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
           {vista.tipo === 'error' && (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
               <p className="text-sm font-medium text-red-700">{vista.mensaje}</p>
-              <button type="button" onClick={descargar} className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white">
-                Descargar documento
-              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setIntento((n) => n + 1)} className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white">
+                  Reintentar
+                </button>
+                <button type="button" onClick={descargar} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
+                  Descargar documento
+                </button>
+              </div>
             </div>
           )}
 

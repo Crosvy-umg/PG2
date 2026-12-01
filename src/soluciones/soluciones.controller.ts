@@ -19,9 +19,10 @@ import {
 
 import { FileInterceptor } from '@nestjs/platform-express';
 
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
-import { createReadStream, existsSync } from 'fs';
+import { existsSync } from 'fs';
+import { readFile, stat } from 'fs/promises';
 
 import { resolve } from 'path';
 
@@ -48,8 +49,46 @@ const numero = (v?: string) => (v && Number(v) > 0 ? Number(v) : undefined);
 /*
  * Envía el documento al navegador (inline para PDF).
  */
+/*
+ * Copia en memoria de los documentos ya leídos: el disco del
+ * servidor es compartido con otros servicios y puede estar
+ * saturado. Límite total para no crecer sin control.
+ */
+const LIMITE_CACHE = 150 * 1024 * 1024;
+const cacheArchivos = new Map<string, { datos: Buffer; etag: string }>();
+let bytesEnCache = 0;
+
+async function leerConCache(ruta: string) {
+  const info = await stat(ruta);
+  const etag = `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`;
+  const enCache = cacheArchivos.get(ruta);
+
+  if (enCache && enCache.etag === etag) {
+    /* Se mueve al final: el más usado es el último en salir. */
+    cacheArchivos.delete(ruta);
+    cacheArchivos.set(ruta, enCache);
+    return enCache;
+  }
+
+  const datos = await readFile(ruta);
+  const entrada = { datos, etag };
+
+  if (enCache) bytesEnCache -= enCache.datos.length;
+  cacheArchivos.set(ruta, entrada);
+  bytesEnCache += datos.length;
+
+  for (const [clave, valor] of cacheArchivos) {
+    if (bytesEnCache <= LIMITE_CACHE) break;
+    cacheArchivos.delete(clave);
+    bytesEnCache -= valor.datos.length;
+  }
+
+  return entrada;
+}
+
 async function enviarArchivo(
   datos: { nombreOriginal: string; tipoMime: string; ruta: string },
+  request: Request,
   response: Response,
 ) {
   const ruta = resolve(process.cwd(), datos.ruta);
@@ -58,14 +97,24 @@ async function enviarArchivo(
     throw new BadRequestException('El archivo ya no está disponible.');
   }
 
+  const archivo = await leerConCache(ruta);
+
   response.set({
     'Content-Type': datos.tipoMime,
     'Content-Disposition': `${
       datos.tipoMime === 'application/pdf' ? 'inline' : 'attachment'
     }; filename*=UTF-8''${encodeURIComponent(datos.nombreOriginal)}`,
+    /* El navegador guarda el documento y solo pregunta si cambió. */
+    'Cache-Control': 'private, no-cache',
+    ETag: archivo.etag,
   });
 
-  return new StreamableFile(createReadStream(ruta));
+  if (request.headers['if-none-match'] === archivo.etag) {
+    response.status(304);
+    return undefined;
+  }
+
+  return new StreamableFile(archivo.datos, { length: archivo.datos.length });
 }
 
 @Controller('soluciones')
@@ -158,7 +207,7 @@ export class SolucionesController {
       idSolucion,
       lectorDe(request),
     );
-    return enviarArchivo(datos, response);
+    return enviarArchivo(datos, request, response);
   }
 }
 
@@ -211,9 +260,10 @@ export class SolucionesPublicoController {
   @Get(':id/archivo')
   async descargar(
     @Param('id', ParseIntPipe) idSolucion: number,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
     const datos = await this.solucionesService.archivo(idSolucion, null);
-    return enviarArchivo(datos, response);
+    return enviarArchivo(datos, request, response);
   }
 }

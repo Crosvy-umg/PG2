@@ -13,6 +13,7 @@ import {
 import { CategoriasService } from './categorias.service';
 import { CreateCategoriaDto } from './dto/create-categoria.dto';
 import { UpdateCategoriaStatusDto } from './dto/update-categoria-status.dto';
+import { CreateAreaDto, UpdateAreaDto } from './dto/area.dto';
 
 import { JwtAuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -50,6 +51,23 @@ export class CategoriasController {
   @UseGuards(JwtAuthGuard)
   findAreas() {
     return this.categoriasService.findAreas();
+  }
+
+  @Post('areas')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  crearArea(@Body() dto: CreateAreaDto) {
+    return this.categoriasService.crearArea(dto);
+  }
+
+  @Patch('areas/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  actualizarArea(
+    @Param('id', ParseIntPipe) idArea: number,
+    @Body() dto: UpdateAreaDto,
+  ) {
+    return this.categoriasService.actualizarArea(idArea, dto);
   }
 
   @Get('activas')
