@@ -15,28 +15,13 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 
-import {
-  FilesInterceptor,
-} from '@nestjs/platform-express';
+import { FilesInterceptor } from '@nestjs/platform-express';
 
-import {
-  diskStorage,
-} from 'multer';
+import { resolve } from 'path';
 
-import {
-  extname,
-  resolve,
-} from 'path';
+import { createReadStream, existsSync } from 'fs';
 
-import {
-  createReadStream,
-  existsSync,
-  mkdirSync,
-} from 'fs';
-
-import type {
-  Response,
-} from 'express';
+import type { Response } from 'express';
 
 import { TicketsService } from './tickets.service';
 
@@ -56,98 +41,55 @@ import { RolesGuard } from '../auth/roles.guard';
 
 import { Roles } from '../auth/roles.decorator';
 
-const carpetaAdjuntos =
-  './uploads/tickets';
+import { MAX_ADJUNTOS, opcionesAdjuntos } from './adjuntos.config';
 
-if (!existsSync(carpetaAdjuntos)) {
-  mkdirSync(
-    carpetaAdjuntos,
-    {
-      recursive: true,
-    },
-  );
-}
+import { ROL, ROLES_AGENTE } from '../common/roles.constants';
+
+const TODOS_LOS_ROLES = [ROL.SOLICITANTE, ...ROLES_AGENTE];
 
 @Controller('tickets')
 export class TicketsController {
   constructor(
-    private readonly ticketsService:
-      TicketsService,
+    private readonly ticketsService: TicketsService,
 
-    private readonly adjuntosTicketService:
-      AdjuntosTicketService,
+    private readonly adjuntosTicketService: AdjuntosTicketService,
   ) {}
 
   /*
-   * Crear ticket.
+   * Crear ticket (cualquier usuario autenticado).
    */
   @Post()
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Solicitante',
-    'Administrador',
-  )
-  create(
-    @Body()
-    createTicketDto:
-      CreateTicketDto,
-
-    @Req()
-    request: any,
-  ) {
-    return this.ticketsService.create(
-      createTicketDto,
-      request.user.sub,
-    );
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
+  create(@Body() createTicketDto: CreateTicketDto, @Req() request: any) {
+    return this.ticketsService.create(createTicketDto, request.user.sub);
   }
 
   /*
-   * Tickets creados por
-   * el solicitante autenticado.
+   * Tickets creados por el usuario autenticado.
    */
   @Get('mis-tickets')
   @UseGuards(JwtAuthGuard)
-  findMyTickets(
-    @Req()
-    request: any,
-  ) {
-    return this.ticketsService.findBySolicitante(
-      request.user.sub,
-    );
+  findMyTickets(@Req() request: any) {
+    return this.ticketsService.findBySolicitante(request.user.sub);
   }
 
   /*
-   * Tickets asignados al
-   * técnico autenticado.
+   * Tickets asignados al agente autenticado.
    */
   @Get('asignados')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles('Técnico')
-  findAssignedTickets(
-    @Req()
-    request: any,
-  ) {
-    return this.ticketsService.findByTecnico(
-      request.user.sub,
-    );
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  findAssignedTickets(@Req() request: any) {
+    return this.ticketsService.findByTecnico(request.user.sub);
   }
 
   /*
-   * Tickets disponibles para
-   * autoasignación del técnico.
+   * Tickets abiertos sin responsable.
    */
   @Get('disponibles')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles('Técnico')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   findAvailableTickets() {
     return this.ticketsService.findDisponibles();
   }
@@ -156,110 +98,13 @@ export class TicketsController {
    * Agregar archivos adjuntos.
    */
   @Post(':id/adjuntos')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Solicitante',
-    'Técnico',
-    'Supervisor',
-    'Administrador',
-  )
-  @UseInterceptors(
-    FilesInterceptor(
-      'archivos',
-      5,
-      {
-        storage: diskStorage({
-          destination: (
-            req,
-            file,
-            callback,
-          ) => {
-            callback(
-              null,
-              carpetaAdjuntos,
-            );
-          },
-
-          filename: (
-            req,
-            file,
-            callback,
-          ) => {
-            const extension =
-              extname(
-                file.originalname,
-              ).toLowerCase();
-
-            const nombreArchivo =
-              `${Date.now()}-${Math.round(
-                Math.random() *
-                1000000000,
-              )}${extension}`;
-
-            callback(
-              null,
-              nombreArchivo,
-            );
-          },
-        }),
-
-        limits: {
-          fileSize:
-            10 * 1024 * 1024,
-        },
-
-        fileFilter: (
-          req,
-          file,
-          callback,
-        ) => {
-          const tiposPermitidos = [
-            'image/jpeg',
-            'image/png',
-            'application/pdf',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'application/vnd.ms-excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          ];
-
-          if (
-            !tiposPermitidos.includes(
-              file.mimetype,
-            )
-          ) {
-            return callback(
-              new BadRequestException(
-                'Tipo de archivo no permitido.',
-              ),
-              false,
-            );
-          }
-
-          callback(
-            null,
-            true,
-          );
-        },
-      },
-    ),
-  )
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
+  @UseInterceptors(FilesInterceptor('archivos', MAX_ADJUNTOS, opcionesAdjuntos))
   agregarAdjuntos(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @UploadedFiles()
-    archivos:
-      Express.Multer.File[],
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @UploadedFiles() archivos: Express.Multer.File[],
+    @Req() request: any,
   ) {
     return this.adjuntosTicketService.guardarAdjuntos(
       idTicket,
@@ -273,25 +118,11 @@ export class TicketsController {
    * Consultar adjuntos.
    */
   @Get(':id/adjuntos')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Solicitante',
-    'Técnico',
-    'Supervisor',
-    'Administrador',
-  )
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
   listarAdjuntos(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Req() request: any,
   ) {
     return this.adjuntosTicketService.listarAdjuntos(
       idTicket,
@@ -301,136 +132,65 @@ export class TicketsController {
   }
 
   /*
-   * Abrir o descargar
-   * un archivo adjunto.
+   * Abrir o descargar un archivo adjunto.
    */
-  @Get(
-    ':id/adjuntos/:idAdjunto/archivo',
-  )
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Solicitante',
-    'Técnico',
-    'Supervisor',
-    'Administrador',
-  )
+  @Get(':id/adjuntos/:idAdjunto/archivo')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
   async abrirAdjunto(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Param(
-      'idAdjunto',
-      ParseIntPipe,
-    )
-    idAdjunto: number,
-
-    @Req()
-    request: any,
-
-    @Res({
-      passthrough: true,
-    })
-    response: Response,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Param('idAdjunto', ParseIntPipe) idAdjunto: number,
+    @Req() request: any,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    const adjunto =
-      await this.adjuntosTicketService.obtenerArchivo(
-        idTicket,
-        idAdjunto,
-        request.user.sub,
-        request.user.rol,
-      );
+    const adjunto = await this.adjuntosTicketService.obtenerArchivo(
+      idTicket,
+      idAdjunto,
+      request.user.sub,
+      request.user.rol,
+    );
 
-    const rutaCompleta =
-      resolve(
-        process.cwd(),
-        adjunto.ruta,
-      );
+    const rutaCompleta = resolve(process.cwd(), adjunto.ruta);
 
-    if (
-      !existsSync(
-        rutaCompleta,
-      )
-    ) {
+    if (!existsSync(rutaCompleta)) {
       throw new BadRequestException(
         'El archivo físico no se encuentra disponible.',
       );
     }
 
     response.set({
-      'Content-Type':
-        adjunto.tipoMime,
-
-      'Content-Disposition':
-        `inline; filename*=UTF-8''${encodeURIComponent(
-          adjunto.nombreOriginal,
-        )}`,
+      'Content-Type': adjunto.tipoMime,
+      'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(
+        adjunto.nombreOriginal,
+      )}`,
     });
 
-    const archivo =
-      createReadStream(
-        rutaCompleta,
-      );
-
-    return new StreamableFile(
-      archivo,
-    );
+    return new StreamableFile(createReadStream(rutaCompleta));
   }
 
   /*
-   * El técnico autenticado toma
-   * un ticket disponible.
+   * El agente autenticado toma el ticket
+   * (libre o asignado a otra persona).
    */
   @Patch(':id/asignarme')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles('Técnico')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   asignarmeTicket(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Req() request: any,
   ) {
-    return this.ticketsService.asignarmeTicket(
-      idTicket,
-      request.user.sub,
-    );
+    return this.ticketsService.asignarmeTicket(idTicket, request.user.sub);
   }
 
   /*
    * Consultar bitácora.
    */
   @Get(':id/bitacora')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Solicitante',
-    'Técnico',
-    'Supervisor',
-    'Administrador',
-  )
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
   findBitacora(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Req() request: any,
   ) {
     return this.ticketsService.findBitacora(
       idTicket,
@@ -443,26 +203,9 @@ export class TicketsController {
    * Consultar detalle.
    */
   @Get(':id')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Solicitante',
-    'Técnico',
-    'Supervisor',
-    'Administrador',
-  )
-  findOne(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Req()
-    request: any,
-  ) {
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
+  findOne(@Param('id', ParseIntPipe) idTicket: number, @Req() request: any) {
     return this.ticketsService.findOne(
       idTicket,
       request.user.sub,
@@ -474,45 +217,22 @@ export class TicketsController {
    * Listar todos los tickets.
    */
   @Get()
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Técnico',
-    'Supervisor',
-    'Administrador',
-  )
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   findAll() {
     return this.ticketsService.findAll();
   }
 
   /*
-   * Gestionar atención.
+   * Asignar / reasignar responsable, prioridad y estado.
    */
   @Patch(':id/atencion')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles(
-    'Técnico',
-    'Supervisor',
-    'Administrador',
-  )
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   gestionarAtencion(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Body()
-    updateAtencionTicketDto:
-      UpdateAtencionTicketDto,
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Body() updateAtencionTicketDto: UpdateAtencionTicketDto,
+    @Req() request: any,
   ) {
     return this.ticketsService.gestionarAtencion(
       idTicket,
@@ -522,27 +242,15 @@ export class TicketsController {
   }
 
   /*
-   * Cambio de estado.
+   * Cambio de estado (resolver, cerrar, reabrir...).
    */
   @Patch(':id/estado')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles('Técnico')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   actualizarEstado(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Body()
-    updateEstadoTicketDto:
-      UpdateEstadoTicketDto,
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Body() updateEstadoTicketDto: UpdateEstadoTicketDto,
+    @Req() request: any,
   ) {
     return this.ticketsService.actualizarEstado(
       idTicket,
@@ -552,54 +260,28 @@ export class TicketsController {
   }
 
   /*
-   * Confirmar resolución.
+   * Confirmar resolución (solicitante con cuenta).
    */
-  @Patch(
-    ':id/confirmar-resolucion',
-  )
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles('Solicitante')
+  @Patch(':id/confirmar-resolucion')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
   confirmarResolucion(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Req() request: any,
   ) {
-    return this.ticketsService.confirmarResolucion(
-      idTicket,
-      request.user.sub,
-    );
+    return this.ticketsService.confirmarResolucion(idTicket, request.user.sub);
   }
 
   /*
-   * Reabrir ticket.
+   * Reabrir ticket (solicitante con cuenta).
    */
   @Patch(':id/reabrir')
-  @UseGuards(
-    JwtAuthGuard,
-    RolesGuard,
-  )
-  @Roles('Solicitante')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...TODOS_LOS_ROLES)
   reabrirTicket(
-    @Param(
-      'id',
-      ParseIntPipe,
-    )
-    idTicket: number,
-
-    @Body()
-    reabrirTicketDto:
-      ReabrirTicketDto,
-
-    @Req()
-    request: any,
+    @Param('id', ParseIntPipe) idTicket: number,
+    @Body() reabrirTicketDto: ReabrirTicketDto,
+    @Req() request: any,
   ) {
     return this.ticketsService.reabrirTicket(
       idTicket,

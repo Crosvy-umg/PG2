@@ -32,6 +32,8 @@ interface Ticket {
   idPrioridad: number | null;
   idEstado: number;
 
+  correoSolicitante?: string | null;
+
   solicitante: {
     id: number;
     usuario: string;
@@ -163,12 +165,9 @@ export default function GestionTicketsPage() {
             : dataPerfil;
 
         const autorizado =
-          perfilNormalizado.idRol === 6 ||
-          perfilNormalizado.idRol === 7 ||
-          perfilNormalizado.rol?.trim() ===
-            'Supervisor' ||
-          perfilNormalizado.rol?.trim() ===
-            'Administrador';
+          [2, 6, 7].includes(
+            Number(perfilNormalizado.idRol),
+          );
 
         if (!autorizado) {
           router.replace('/dashboard');
@@ -500,7 +499,9 @@ export default function GestionTicketsPage() {
   const ticketsPendientes =
     tickets.filter(
       (ticket) =>
-        ticket.idEstado === 1 &&
+        [1, 2, 3, 4].includes(
+          ticket.idEstado,
+        ) &&
         ticket.idTecnico === null,
     );
 
@@ -508,7 +509,9 @@ export default function GestionTicketsPage() {
     tickets.filter(
       (ticket) =>
         !(
-          ticket.idEstado === 1 &&
+          [1, 2, 3, 4].includes(
+            ticket.idEstado,
+          ) &&
           ticket.idTecnico === null
         ),
     );
@@ -632,11 +635,10 @@ export default function GestionTicketsPage() {
                             </p>
 
                             <p className="mt-1 font-semibold text-slate-900">
-                              {
-                                ticket
-                                  .solicitante
-                                  .usuario
-                              }
+                              {ticket.solicitante
+                                ?.usuario ??
+                                ticket.correoSolicitante ??
+                                'Sin solicitante'}
                             </p>
                           </div>
 

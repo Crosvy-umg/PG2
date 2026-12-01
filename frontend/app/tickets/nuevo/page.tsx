@@ -124,9 +124,7 @@ export default function NuevoTicketPage() {
             : dataPerfil;
 
         const esSolicitante =
-          perfilNormalizado.idRol === 1 ||
-          perfilNormalizado.rol?.trim() ===
-            'Solicitante';
+          Boolean(perfilNormalizado);
 
         if (!esSolicitante) {
           router.replace('/dashboard');

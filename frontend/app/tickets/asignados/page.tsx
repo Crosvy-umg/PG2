@@ -101,9 +101,9 @@ export default function TicketsAsignadosPage() {
             : dataPerfil;
 
         const esTecnico =
-          perfilNormalizado.idRol === 2 ||
-          perfilNormalizado.rol?.trim() ===
-            'Técnico';
+          [2, 6, 7].includes(
+            Number(perfilNormalizado.idRol),
+          );
 
         if (!esTecnico) {
           router.replace(

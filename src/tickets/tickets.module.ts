@@ -7,6 +7,8 @@ import { AdjuntoTicket } from './entities/adjunto-ticket.entity';
 import { TicketsController } from './tickets.controller';
 import { TicketsService } from './tickets.service';
 import { AdjuntosTicketService } from './adjuntos-ticket.service';
+import { TicketsNotificadorService } from './tickets-notificador.service';
+import { PublicoController } from './publico.controller';
 
 import { Prioridad } from '../prioridades/entities/prioridad.entity';
 import { Categoria } from '../categorias/entities/categoria.entity';
@@ -35,11 +37,13 @@ import { NotificacionesModule } from '../notificaciones/notificaciones.module';
 
   controllers: [
     TicketsController,
+    PublicoController,
   ],
 
   providers: [
     TicketsService,
     AdjuntosTicketService,
+    TicketsNotificadorService,
   ],
 
   exports: [

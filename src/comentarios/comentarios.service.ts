@@ -29,6 +29,8 @@ import {
   NotificacionesService,
 } from '../notificaciones/notificaciones.service';
 
+import { ROL, esAgente } from '../common/roles.constants';
+
 @Injectable()
 export class ComentariosService {
   constructor(
@@ -62,32 +64,12 @@ export class ComentariosService {
       );
     }
 
-    if (
-      rol === 'Solicitante' &&
-      ticket.idSolicitante !== idUsuario
-    ) {
-      throw new ForbiddenException(
-        'No tiene permisos para acceder a este ticket',
-      );
-    }
+    const puedeAcceder =
+      esAgente(rol) ||
+      (rol === ROL.SOLICITANTE &&
+        ticket.idSolicitante === idUsuario);
 
-    if (
-      rol === 'Técnico' &&
-      ticket.idTecnico !== idUsuario
-    ) {
-      throw new ForbiddenException(
-        'El ticket no está asignado a este técnico',
-      );
-    }
-
-    if (
-      ![
-        'Solicitante',
-        'Técnico',
-        'Supervisor',
-        'Administrador',
-      ].includes(rol)
-    ) {
+    if (!puedeAcceder) {
       throw new ForbiddenException(
         'No tiene permisos para acceder a este ticket',
       );
@@ -105,60 +87,15 @@ export class ComentariosService {
       new Set<number>();
 
     /*
-     * Solicitante comenta:
-     * notificamos al técnico asignado.
+     * Se notifica al solicitante (si tiene cuenta)
+     * y al agente asignado, excepto al autor.
      */
-    if (rol === 'Solicitante') {
-      if (
-        ticket.idTecnico &&
-        ticket.idTecnico !== idUsuario
-      ) {
-        destinatarios.add(
-          ticket.idTecnico,
-        );
-      }
-    }
-
-    /*
-     * Técnico comenta:
-     * notificamos al solicitante.
-     */
-    if (rol === 'Técnico') {
-      if (
-        ticket.idSolicitante !==
-        idUsuario
-      ) {
-        destinatarios.add(
-          ticket.idSolicitante,
-        );
-      }
-    }
-
-    /*
-     * Supervisor o Administrador:
-     * notificamos al solicitante
-     * y al técnico asignado.
-     */
-    if (
-      rol === 'Supervisor' ||
-      rol === 'Administrador'
-    ) {
-      if (
-        ticket.idSolicitante !==
-        idUsuario
-      ) {
-        destinatarios.add(
-          ticket.idSolicitante,
-        );
-      }
-
-      if (
-        ticket.idTecnico &&
-        ticket.idTecnico !== idUsuario
-      ) {
-        destinatarios.add(
-          ticket.idTecnico,
-        );
+    for (const idDestino of [
+      ticket.idSolicitante,
+      ticket.idTecnico,
+    ]) {
+      if (idDestino && idDestino !== idUsuario) {
+        destinatarios.add(idDestino);
       }
     }
 

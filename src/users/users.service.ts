@@ -5,12 +5,14 @@ import {
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
+import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
+import { IDS_ROLES_AGENTE } from '../common/roles.constants';
 
 @Injectable()
 export class UsersService {
@@ -77,6 +79,8 @@ export class UsersService {
     const nuevoUsuario =
       this.userRepository.create({
         usuario: createUserDto.usuario,
+        correo:
+          createUserDto.correo?.trim().toLowerCase() || null,
         contrasenia: contraseniaCifrada,
         idRol: createUserDto.idRol,
       });
@@ -93,6 +97,7 @@ export class UsersService {
     return {
       id: usuarioGuardado.id,
       usuario: usuarioGuardado.usuario,
+      correo: usuarioGuardado.correo,
       activo: usuarioGuardado.activo,
       idRol: usuarioGuardado.idRol,
       fechaCreacion:
@@ -105,6 +110,7 @@ export class UsersService {
       select: {
         id: true,
         usuario: true,
+        correo: true,
         activo: true,
         idRol: true,
         fechaCreacion: true,
@@ -115,10 +121,14 @@ export class UsersService {
     });
   }
 
+  /*
+   * Agentes activos que pueden recibir
+   * tickets: Técnico, Supervisor y Administrador.
+   */
   async findTecnicos() {
     return this.userRepository.find({
       where: {
-        idRol: 2,
+        idRol: In(IDS_ROLES_AGENTE),
         activo: true,
       },
       select: {
@@ -150,6 +160,42 @@ export class UsersService {
         rol: true,
       },
     });
+  }
+
+  async actualizarCorreo(
+    idUsuario: number,
+    updateUserCorreoDto: UpdateUserCorreoDto,
+  ) {
+    const usuario =
+      await this.userRepository.findOne({
+        where: {
+          id: idUsuario,
+        },
+      });
+
+    if (!usuario) {
+      throw new NotFoundException(
+        'El usuario no existe',
+      );
+    }
+
+    usuario.correo =
+      updateUserCorreoDto.correo?.trim().toLowerCase() || null;
+
+    const usuarioActualizado =
+      await this.userRepository.save(
+        usuario,
+      );
+
+    return {
+      id: usuarioActualizado.id,
+      usuario: usuarioActualizado.usuario,
+      correo: usuarioActualizado.correo,
+      activo: usuarioActualizado.activo,
+      idRol: usuarioActualizado.idRol,
+      fechaCreacion:
+        usuarioActualizado.fechaCreacion,
+    };
   }
 
   async actualizarEstado(
@@ -211,6 +257,8 @@ export class UsersService {
       id: usuarioActualizado.id,
       usuario:
         usuarioActualizado.usuario,
+      correo:
+        usuarioActualizado.correo,
       activo:
         usuarioActualizado.activo,
       idRol:

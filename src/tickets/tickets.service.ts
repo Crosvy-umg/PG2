@@ -1,2261 +1,935 @@
 import {
-
   BadRequestException,
-
   ForbiddenException,
-
   Injectable,
-
   NotFoundException,
-
 } from '@nestjs/common';
-
-
 
 import { InjectRepository } from '@nestjs/typeorm';
 
+import { In, IsNull, Repository } from 'typeorm';
 
-
-import {
-
-  In,
-
-  IsNull,
-
-  Repository,
-
-} from 'typeorm';
-
-
+import { randomBytes } from 'crypto';
 
 import { Ticket } from './entities/ticket.entity';
 
-
-
 import { CreateTicketDto } from './dto/create-ticket.dto';
 
-
+import { CreateTicketPublicoDto } from './dto/create-ticket-publico.dto';
 
 import { UpdateAtencionTicketDto } from './dto/update-atencion-ticket.dto';
 
-
-
 import { UpdateEstadoTicketDto } from './dto/update-estado-ticket.dto';
-
-
 
 import { ReabrirTicketDto } from './dto/reabrir-ticket.dto';
 
-
-
 import { Prioridad } from '../prioridades/entities/prioridad.entity';
-
-
 
 import { Categoria } from '../categorias/entities/categoria.entity';
 
-
-
 import { User } from '../users/entities/user.entity';
-
-
 
 import { BitacoraService } from '../bitacora/bitacora.service';
 
-
-
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 
+import { AdjuntosTicketService } from './adjuntos-ticket.service';
 
+import {
+  ORIGEN_PLATAFORMA,
+  ORIGEN_PORTAL,
+  TicketsNotificadorService,
+} from './tickets-notificador.service';
+
+import {
+  ESTADO,
+  ESTADOS_ABIERTOS,
+  IDS_ROLES_AGENTE,
+  NOMBRE_ESTADO,
+  ROL,
+  esAgente,
+} from '../common/roles.constants';
 
 @Injectable()
-
 export class TicketsService {
-
   constructor(
-
     @InjectRepository(Ticket)
-
-    private readonly ticketRepository:
-
-      Repository<Ticket>,
-
-
+    private readonly ticketRepository: Repository<Ticket>,
 
     @InjectRepository(Prioridad)
-
-    private readonly prioridadRepository:
-
-      Repository<Prioridad>,
-
-
+    private readonly prioridadRepository: Repository<Prioridad>,
 
     @InjectRepository(Categoria)
-
-    private readonly categoriaRepository:
-
-      Repository<Categoria>,
-
-
+    private readonly categoriaRepository: Repository<Categoria>,
 
     @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
 
-    private readonly userRepository:
+    private readonly bitacoraService: BitacoraService,
 
-      Repository<User>,
+    private readonly notificacionesService: NotificacionesService,
 
+    private readonly adjuntosTicketService: AdjuntosTicketService,
 
-
-    private readonly bitacoraService:
-
-      BitacoraService,
-
-
-
-    private readonly notificacionesService:
-
-      NotificacionesService,
-
+    private readonly notificador: TicketsNotificadorService,
   ) {}
 
-
-
-  async create(
-
-    createTicketDto: CreateTicketDto,
-
-    idSolicitante: number,
-
-  ) {
-
-    /*
-
-     * Validamos que la categoría
-
-     * seleccionada exista.
-
-     */
-
-    const categoria =
-
-      await this.categoriaRepository.findOne({
-
-        where: {
-
-          idCategoria:
-
-            createTicketDto.idCategoria,
-
-        },
-
-      });
-
-
-
-    if (!categoria) {
-
-      throw new BadRequestException(
-
-        'La categoría seleccionada no existe',
-
-      );
-
-    }
-
-
-
-    /*
-
-     * Una categoría inactiva no puede
-
-     * utilizarse para crear nuevos tickets.
-
-     */
-
-    if (!categoria.activo) {
-
-      throw new BadRequestException(
-
-        'La categoría seleccionada está inactiva',
-
-      );
-
-    }
-
-
-
-    const ultimosTickets =
-
-      await this.ticketRepository.find({
-
-        order: {
-
-          idTicket: 'DESC',
-
-        },
-
-
-
-        take: 1,
-
-      });
-
-
-
-    const ultimoTicket =
-
-      ultimosTickets[0];
-
-
-
-    const siguienteNumero =
-
-      (ultimoTicket?.idTicket ?? 0) + 1;
-
-
-
-    const codigo = `TK-${String(
-
-      siguienteNumero,
-
-    ).padStart(4, '0')}`;
-
-
-
-    const nuevoTicket =
-
-      this.ticketRepository.create({
-
-        codigo,
-
-
-
-        titulo:
-
-          createTicketDto.titulo,
-
-
-
-        descripcion:
-
-          createTicketDto.descripcion,
-
-
-
-        impacto:
-
-          createTicketDto.impacto,
-
-
-
-        urgencia:
-
-          createTicketDto.urgencia,
-
-
-
-        idSolicitante,
-
-
-
-        idTecnico: null,
-
-
-
-        idCategoria:
-
-          createTicketDto.idCategoria,
-
-
-
-        idPrioridad: null,
-
-
-
-        idEstado: 1,
-
-
-
-        fechaCierre: null,
-
-
-
-        resolucion: null,
-
-
-
-        fechaResolucion: null,
-
-      });
-
-
-
-    let ticketGuardado: Ticket;
-
-
-
-    /*
-
-     * Primero guardamos el ticket.
-
-     */
-
-    try {
-
-      ticketGuardado =
-
-        await this.ticketRepository.save(
-
-          nuevoTicket,
-
-        );
-
-    } catch {
-
-      throw new BadRequestException(
-
-        'No fue posible registrar el ticket. Verifique los datos relacionados.',
-
-      );
-
-    }
-
-
-
-    /*
-
-     * Registramos la creación
-
-     * en la bitácora.
-
-     */
-
-    await this.bitacoraService.registrar(
-
-      ticketGuardado.idTicket,
-
-      idSolicitante,
-
-      'Ticket creado',
-
-      `Se creó el ticket ${ticketGuardado.codigo} en estado Nuevo.`,
-
-    );
-
-
-
-    /*
-
-     * Buscamos usuarios activos
-
-     * con los roles:
-
-     *
-
-     * 6 = Supervisor
-
-     * 7 = Administrador
-
-     */
-
-    const usuariosAdministrativos =
-
-      await this.userRepository.find({
-
-        where: {
-
-          idRol: In([
-
-            6,
-
-            7,
-
-          ]),
-
-
-
-          activo: true,
-
-        },
-
-      });
-
-
-
-    /*
-
-     * Creamos una notificación
-
-     * para cada Supervisor y
-
-     * Administrador activo.
-
-     */
-
-    await Promise.all(
-
-      usuariosAdministrativos.map(
-
-        (usuario) =>
-
-          this.notificacionesService.crear(
-
-            usuario.id,
-
-
-
-            'Nuevo ticket registrado',
-
-
-
-            `Se creó el ticket ${ticketGuardado.codigo}: ${ticketGuardado.titulo}. Impacto: ${ticketGuardado.impacto}. Urgencia: ${ticketGuardado.urgencia}.`,
-
-
-
-            ticketGuardado.idTicket,
-
-          ),
-
-      ),
-
-    );
-
-
-
-    return ticketGuardado;
-
+  /* ------------------------------------------------------------------
+   * Utilidades
+   * ------------------------------------------------------------------ */
+
+  private nombreEstado(idEstado: number): string {
+    return NOMBRE_ESTADO[idEstado] ?? `ID ${idEstado}`;
   }
 
-
-
-  async findAll() {
-
-    return this.ticketRepository.find({
-
-      order: {
-
-        idTicket: 'DESC',
-
-      },
-
+  private async obtenerTicket(idTicket: number): Promise<Ticket> {
+    const ticket = await this.ticketRepository.findOne({
+      where: { idTicket },
     });
-
-  }
-
-
-
-  async findBySolicitante(
-
-    idSolicitante: number,
-
-  ) {
-
-    return this.ticketRepository.find({
-
-      where: {
-
-        idSolicitante,
-
-      },
-
-
-
-      order: {
-
-        idTicket: 'DESC',
-
-      },
-
-    });
-
-  }
-
-
-
-  async findOne(
-
-    idTicket: number,
-
-    idUsuario: number,
-
-    rol: string,
-
-  ) {
-
-    const ticket =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
 
     if (!ticket) {
-
-      throw new NotFoundException(
-
-        'El ticket no existe',
-
-      );
-
+      throw new NotFoundException('El ticket no existe');
     }
-
-
-
-    if (
-
-      rol === 'Solicitante' &&
-
-      ticket.idSolicitante !==
-
-        idUsuario
-
-    ) {
-
-      throw new ForbiddenException(
-
-        'No tiene permisos para consultar este ticket',
-
-      );
-
-    }
-
-
-
-    if (rol === 'Técnico') {
-
-      const asignadoAEsteTecnico =
-
-        ticket.idTecnico === idUsuario;
-
-
-
-      const ticketDisponible =
-
-        ticket.idTecnico === null &&
-
-        [1, 2].includes(ticket.idEstado);
-
-
-
-      if (
-
-        !asignadoAEsteTecnico &&
-
-        !ticketDisponible
-
-      ) {
-
-        throw new ForbiddenException(
-
-          'El ticket no está disponible ni asignado a este técnico',
-
-        );
-
-      }
-
-    }
-
-
-
-    if (
-
-      ![
-
-        'Solicitante',
-
-        'Técnico',
-
-        'Supervisor',
-
-        'Administrador',
-
-      ].includes(rol)
-
-    ) {
-
-      throw new ForbiddenException(
-
-        'No tiene permisos para consultar este ticket',
-
-      );
-
-    }
-
-
 
     return ticket;
-
   }
 
+  private async obtenerAgenteActivo(idUsuario: number): Promise<User> {
+    const agente = await this.userRepository.findOne({
+      where: { id: idUsuario },
+    });
 
-
-  async gestionarAtencion(
-
-    idTicket: number,
-
-
-
-    updateAtencionTicketDto:
-
-      UpdateAtencionTicketDto,
-
-
-
-    idUsuario: number,
-
-  ) {
-
-    const ticket =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
-
-    if (!ticket) {
-
-      throw new NotFoundException(
-
-        'El ticket no existe',
-
-      );
-
+    if (!agente) {
+      throw new BadRequestException('El agente seleccionado no existe');
     }
 
+    if (!agente.activo) {
+      throw new BadRequestException('El agente seleccionado está inactivo');
+    }
 
-
-    /*
-
-     * Un ticket que ya se encuentra
-
-     * Pendiente, Resuelto o Cerrado
-
-     * no puede modificarse nuevamente
-
-     * desde la gestión de atención.
-
-     */
-
-    if (
-
-      ticket.idEstado === 4 ||
-
-      ticket.idEstado === 5 ||
-
-      ticket.idEstado === 6
-
-    ) {
-
+    if (!agente.idRol || !IDS_ROLES_AGENTE.includes(agente.idRol)) {
       throw new BadRequestException(
-
-        'Un ticket Pendiente, Resuelto o Cerrado no puede modificarse desde la gestión de atención',
-
+        'El usuario seleccionado no es Técnico, Supervisor ni Administrador',
       );
-
     }
 
+    return agente;
+  }
 
+  private async validarCategoria(idCategoria: number) {
+    const categoria = await this.categoriaRepository.findOne({
+      where: { idCategoria },
+    });
 
-    /*
-
-     * Desde la gestión de atención
-
-     * únicamente se permite colocar
-
-     * el ticket en:
-
-     *
-
-     * 2 = En revisión
-
-     * 3 = En atención
-
-     */
-
-    const estadosPermitidosAtencion = [
-
-      2,
-
-      3,
-
-    ];
-
-
-
-    if (
-
-      !estadosPermitidosAtencion.includes(
-
-        updateAtencionTicketDto.idEstado,
-
-      )
-
-    ) {
-
-      throw new BadRequestException(
-
-        'Desde la gestión de atención solo se puede colocar el ticket En revisión o En atención',
-
-      );
-
+    if (!categoria) {
+      throw new BadRequestException('La categoría seleccionada no existe');
     }
 
-
-
-    /*
-
-     * Validamos que el usuario
-
-     * seleccionado como técnico exista.
-
-     */
-
-    const tecnico =
-
-      await this.userRepository.findOne({
-
-        where: {
-
-          id:
-
-            updateAtencionTicketDto.idTecnico,
-
-        },
-
-      });
-
-
-
-    if (!tecnico) {
-
-      throw new BadRequestException(
-
-        'El técnico seleccionado no existe',
-
-      );
-
+    if (!categoria.activo) {
+      throw new BadRequestException('La categoría seleccionada está inactiva');
     }
 
+    return categoria;
+  }
 
+  /*
+   * Guarda el ticket y le asigna el código TK-#### a partir
+   * de su id autoincremental (evita códigos duplicados cuando
+   * se crean dos tickets al mismo tiempo).
+   */
+  private async guardarConCodigo(datos: Partial<Ticket>): Promise<Ticket> {
+    const codigoTemporal = `TMP-${randomBytes(8).toString('hex')}`;
 
-    /*
-
-     * El usuario seleccionado debe
-
-     * encontrarse activo.
-
-     */
-
-    if (!tecnico.activo) {
-
-      throw new BadRequestException(
-
-        'El técnico seleccionado está inactivo',
-
-      );
-
-    }
-
-
-
-    /*
-
-     * Solo un usuario con rol Técnico
-
-     * puede quedar asignado como
-
-     * responsable de un ticket.
-
-     *
-
-     * idRol 2 = Técnico
-
-     */
-
-    if (tecnico.idRol !== 2) {
-
-      throw new BadRequestException(
-
-        'El usuario seleccionado no tiene rol de Técnico',
-
-      );
-
-    }
-
-
-
-    /*
-
-     * Validamos que la prioridad exista.
-
-     */
-
-    const prioridad =
-
-      await this.prioridadRepository.findOne({
-
-        where: {
-
-          idPrioridad:
-
-            updateAtencionTicketDto.idPrioridad,
-
-        },
-
-      });
-
-
-
-    if (!prioridad) {
-
-      throw new BadRequestException(
-
-        'La prioridad seleccionada no existe',
-
-      );
-
-    }
-
-
-
-    /*
-
-     * La prioridad también
-
-     * debe encontrarse activa.
-
-     */
-
-    if (!prioridad.activo) {
-
-      throw new BadRequestException(
-
-        'La prioridad seleccionada está inactiva',
-
-      );
-
-    }
-
-
+    let guardado: Ticket;
 
     try {
-
-      await this.ticketRepository.update(
-
-        idTicket,
-
-        {
-
-          idTecnico:
-
-            updateAtencionTicketDto.idTecnico,
-
-
-
-          idPrioridad:
-
-            updateAtencionTicketDto.idPrioridad,
-
-
-
-          idEstado:
-
-            updateAtencionTicketDto.idEstado,
-
-        },
-
+      guardado = await this.ticketRepository.save(
+        this.ticketRepository.create({
+          ...datos,
+          codigo: codigoTemporal,
+        }),
       );
-
-
-
-      const ticketActualizado =
-
-        await this.ticketRepository.findOne({
-
-          where: {
-
-            idTicket,
-
-          },
-
-        });
-
-
-
-      if (!ticketActualizado) {
-
-        throw new NotFoundException(
-
-          'No fue posible recuperar el ticket actualizado',
-
-        );
-
-      }
-
-
-
-      await this.bitacoraService.registrar(
-
-        idTicket,
-
-
-
-        idUsuario,
-
-
-
-        'Atención actualizada',
-
-
-
-        `Técnico: ${
-
-          ticketActualizado.tecnico
-
-            ?.usuario ??
-
-          `ID ${updateAtencionTicketDto.idTecnico}`
-
-        }. Prioridad: ${
-
-          ticketActualizado.prioridad
-
-            ?.nombre ??
-
-          `ID ${updateAtencionTicketDto.idPrioridad}`
-
-        }. Estado: ${
-
-          ticketActualizado.estado
-
-            ?.nombre ??
-
-          `ID ${updateAtencionTicketDto.idEstado}`
-
-        }.`,
-
-      );
-
-
-
-      /*
-
-       * Notificación al técnico.
-
-       */
-
-      await this.notificacionesService.crear(
-
-        updateAtencionTicketDto.idTecnico,
-
-
-
-        'Nuevo ticket asignado',
-
-
-
-        `Se le asignó el ticket ${ticketActualizado.codigo}: ${ticketActualizado.titulo}. Prioridad: ${
-
-          ticketActualizado.prioridad
-
-            ?.nombre ??
-
-          prioridad.nombre
-
-        }.`,
-
-
-
-        idTicket,
-
-      );
-
-
-
-      return ticketActualizado;
-
     } catch {
-
       throw new BadRequestException(
-
-        'No fue posible actualizar la atención del ticket. Verifique técnico, prioridad y estado.',
-
+        'No fue posible registrar el ticket. Verifique los datos relacionados.',
       );
-
     }
 
+    const codigo = `TK-${String(guardado.idTicket).padStart(4, '0')}`;
+
+    await this.ticketRepository.update(guardado.idTicket, { codigo });
+
+    guardado.codigo = codigo;
+
+    return guardado;
   }
-
-
-
-  async findByTecnico(
-
-    idTecnico: number,
-
-  ) {
-
-    return this.ticketRepository.find({
-
-      where: {
-
-        idTecnico,
-
-      },
-
-
-
-      order: {
-
-        idTicket: 'DESC',
-
-      },
-
-    });
-
-  }
-
-
 
   /*
-
-   * Tickets disponibles para
-
-   * autoasignación.
-
-   *
-
-   * Un ticket está disponible cuando:
-
-   * - No tiene técnico asignado.
-
-   * - Está Nuevo o En revisión.
-
+   * Notificación interna (campana) a todos los agentes activos
+   * cuando entra un ticket nuevo.
    */
-
-  async findDisponibles() {
-
-    return this.ticketRepository.find({
-
+  private async notificarAgentesNuevoTicket(ticket: Ticket) {
+    const agentes = await this.userRepository.find({
       where: {
-
-        idTecnico: IsNull(),
-
-        idEstado: In([1, 2]),
-
+        idRol: In(IDS_ROLES_AGENTE),
+        activo: true,
       },
-
-
-
-      order: {
-
-        idTicket: 'DESC',
-
-      },
-
     });
 
+    await Promise.all(
+      agentes.map((agente) =>
+        this.notificacionesService.crear(
+          agente.id,
+          'Nuevo ticket registrado',
+          `Se creó el ticket ${ticket.codigo}: ${ticket.titulo}.`,
+          ticket.idTicket,
+        ),
+      ),
+    );
   }
 
-
-
-  /*
-
-   * Permite que el técnico autenticado
-
-   * se autoasigne un ticket disponible.
-
-   *
-
-   * La actualización es condicional para
-
-   * impedir que dos técnicos tomen el mismo
-
-   * ticket al mismo tiempo.
-
-   */
-
-  async asignarmeTicket(
-
+  private async notificarInterno(
+    idUsuario: number | null | undefined,
+    idActor: number | null,
+    titulo: string,
+    mensaje: string,
     idTicket: number,
-
-    idTecnico: number,
-
   ) {
-
-    const tecnico =
-
-      await this.userRepository.findOne({
-
-        where: {
-
-          id: idTecnico,
-
-        },
-
-      });
-
-
-
-    if (!tecnico) {
-
-      throw new NotFoundException(
-
-        'El técnico no existe',
-
-      );
-
+    if (!idUsuario || idUsuario === idActor) {
+      return;
     }
 
-
-
-    if (!tecnico.activo) {
-
-      throw new ForbiddenException(
-
-        'El técnico se encuentra inactivo',
-
-      );
-
-    }
-
-
-
-    if (tecnico.idRol !== 2) {
-
-      throw new ForbiddenException(
-
-        'El usuario no tiene rol de Técnico',
-
-      );
-
-    }
-
-
-
-    const ticket =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
-
-    if (!ticket) {
-
-      throw new NotFoundException(
-
-        'El ticket no existe',
-
-      );
-
-    }
-
-
-
-    if (
-
-      ![1, 2].includes(ticket.idEstado)
-
-    ) {
-
-      throw new BadRequestException(
-
-        'El ticket ya no se encuentra disponible para autoasignación',
-
-      );
-
-    }
-
-
-
-    if (ticket.idTecnico !== null) {
-
-      throw new BadRequestException(
-
-        'El ticket ya fue asignado a otro técnico',
-
-      );
-
-    }
-
-
-
-    const resultado =
-  await this.ticketRepository
-    .createQueryBuilder()
-    .update(Ticket)
-    .set({
-      idTecnico,
-      idEstado: 3,
-    })
-
-        .where(
-
-          'idTicket = :idTicket',
-
-          {
-
-            idTicket,
-
-          },
-
-        )
-
-        .andWhere(
-
-          'idTecnico IS NULL',
-
-        )
-
-        .andWhere(
-
-          'idEstado IN (:...estados)',
-
-          {
-
-            estados: [1, 2],
-
-          },
-
-        )
-
-        .execute();
-
-
-
-    if (
-
-      !resultado.affected ||
-
-      resultado.affected === 0
-
-    ) {
-
-      throw new BadRequestException(
-
-        'El ticket ya fue tomado por otro técnico',
-
-      );
-
-    }
-
-
+    await this.notificacionesService.crear(
+      idUsuario,
+      titulo,
+      mensaje,
+      idTicket,
+    );
+  }
+
+  /* ------------------------------------------------------------------
+   * Creación
+   * ------------------------------------------------------------------ */
+
+  /*
+   * Ticket creado por un usuario autenticado (cualquier rol).
+   */
+  async create(createTicketDto: CreateTicketDto, idSolicitante: number) {
+    await this.validarCategoria(createTicketDto.idCategoria);
+
+    const ticketGuardado = await this.guardarConCodigo({
+      titulo: createTicketDto.titulo,
+      descripcion: createTicketDto.descripcion,
+      impacto: createTicketDto.impacto,
+      urgencia: createTicketDto.urgencia,
+      idSolicitante,
+      correoSolicitante: null,
+      origen: ORIGEN_PLATAFORMA,
+      tokenPublico: null,
+      idTecnico: null,
+      idCategoria: createTicketDto.idCategoria,
+      idPrioridad: null,
+      idEstado: ESTADO.NUEVO,
+      fechaCierre: null,
+      resolucion: null,
+      fechaResolucion: null,
+    });
 
     await this.bitacoraService.registrar(
-  idTicket,
-  idTecnico,
-  'Ticket autoasignado',
-  `El técnico ${tecnico.usuario} se autoasignó el ticket. El estado cambió a En atención.`,
-);
+      ticketGuardado.idTicket,
+      idSolicitante,
+      'Ticket creado',
+      `Se creó el ticket ${ticketGuardado.codigo} en estado Nuevo.`,
+    );
 
+    await this.notificarAgentesNuevoTicket(ticketGuardado);
 
+    await this.notificador.ticketCreado(ticketGuardado.idTicket);
 
-    const ticketActualizado =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
-
-    if (!ticketActualizado) {
-
-      throw new NotFoundException(
-
-        'No fue posible recuperar el ticket actualizado',
-
-      );
-
-    }
-
-
-
-    return ticketActualizado;
-
+    return this.obtenerTicket(ticketGuardado.idTicket);
   }
 
+  /*
+   * Ticket creado desde el portal público, sin cuenta.
+   */
+  async crearDesdePortal(
+    dto: CreateTicketPublicoDto,
+    archivos: Express.Multer.File[] = [],
+  ) {
+    await this.validarCategoria(dto.idCategoria);
 
+    const correo = dto.correo.trim().toLowerCase();
+    const tokenPublico = randomBytes(24).toString('hex');
+
+    const ticketGuardado = await this.guardarConCodigo({
+      titulo: dto.asunto.trim(),
+      descripcion: dto.descripcion.trim(),
+      impacto: 'Por definir',
+      urgencia: 'Por definir',
+      idSolicitante: null,
+      correoSolicitante: correo,
+      origen: ORIGEN_PORTAL,
+      tokenPublico,
+      idTecnico: null,
+      idCategoria: dto.idCategoria,
+      idPrioridad: null,
+      idEstado: ESTADO.NUEVO,
+      fechaCierre: null,
+      resolucion: null,
+      fechaResolucion: null,
+    });
+
+    await this.bitacoraService.registrar(
+      ticketGuardado.idTicket,
+      null,
+      'Ticket creado',
+      `Se creó el ticket ${ticketGuardado.codigo} desde el portal público por ${correo}.`,
+    );
+
+    if (archivos.length > 0) {
+      await this.adjuntosTicketService.registrarArchivos(
+        ticketGuardado.idTicket,
+        archivos,
+        null,
+      );
+    }
+
+    await this.notificarAgentesNuevoTicket(ticketGuardado);
+
+    await this.notificador.ticketCreado(ticketGuardado.idTicket);
+
+    return {
+      codigo: ticketGuardado.codigo,
+      correo,
+      enlaceSeguimiento: this.notificador.urlSeguimiento(
+        ticketGuardado.codigo,
+        tokenPublico,
+      ),
+      mensaje: `Su ticket ${ticketGuardado.codigo} fue registrado. Le enviamos la confirmación a ${correo}.`,
+    };
+  }
+
+  /* ------------------------------------------------------------------
+   * Consultas
+   * ------------------------------------------------------------------ */
+
+  async findAll() {
+    return this.ticketRepository.find({
+      order: { idTicket: 'DESC' },
+    });
+  }
+
+  async findBySolicitante(idSolicitante: number) {
+    return this.ticketRepository.find({
+      where: { idSolicitante },
+      order: { idTicket: 'DESC' },
+    });
+  }
+
+  async findOne(idTicket: number, idUsuario: number, rol: string) {
+    const ticket = await this.obtenerTicket(idTicket);
+
+    if (esAgente(rol)) {
+      return ticket;
+    }
+
+    if (rol === ROL.SOLICITANTE && ticket.idSolicitante === idUsuario) {
+      return ticket;
+    }
+
+    throw new ForbiddenException(
+      'No tiene permisos para consultar este ticket',
+    );
+  }
+
+  async findByTecnico(idTecnico: number) {
+    return this.ticketRepository.find({
+      where: { idTecnico },
+      order: { idTicket: 'DESC' },
+    });
+  }
 
   /*
-
-   * Cambio de estado realizado
-
-   * por el técnico asignado.
-
-   *
-
-   * El técnico puede:
-
-   *
-
-   * En atención -> Pendiente
-
-   * En atención -> Resuelto
-
-   * Pendiente -> En atención
-
-   * Pendiente -> Resuelto
-
-   *
-
-   * El técnico ya NO puede
-
-   * cerrar directamente el ticket.
-
+   * Tickets sin responsable y aún abiertos.
    */
+  async findDisponibles() {
+    return this.ticketRepository.find({
+      where: {
+        idTecnico: IsNull(),
+        idEstado: In(ESTADOS_ABIERTOS),
+      },
+      order: { idTicket: 'DESC' },
+    });
+  }
 
-  async actualizarEstado(
+  async findBitacora(idTicket: number, idUsuario: number, rol: string) {
+    await this.findOne(idTicket, idUsuario, rol);
 
-    idTicket: number,
+    return this.bitacoraService.findByTicket(idTicket);
+  }
 
+  /* ------------------------------------------------------------------
+   * Asignación
+   * ------------------------------------------------------------------ */
 
+  /*
+   * Cualquier agente puede tomar un ticket abierto, esté libre
+   * o asignado a otra persona. La actualización es condicional
+   * para que dos agentes no lo tomen al mismo tiempo.
+   */
+  async asignarmeTicket(idTicket: number, idAgente: number) {
+    const agente = await this.obtenerAgenteActivo(idAgente);
+    const ticket = await this.obtenerTicket(idTicket);
 
-    idTecnico: number,
+    if (!ESTADOS_ABIERTOS.includes(ticket.idEstado)) {
+      throw new BadRequestException(
+        'Solo se pueden tomar tickets abiertos (no resueltos ni cerrados)',
+      );
+    }
 
+    if (ticket.idTecnico === idAgente) {
+      throw new BadRequestException('El ticket ya está asignado a usted');
+    }
 
+    const anterior = ticket.tecnico?.usuario ?? null;
+    const idAnterior = ticket.idTecnico;
 
-    updateEstadoTicketDto:
+    const nuevoEstado = [ESTADO.NUEVO, ESTADO.EN_REVISION].includes(
+      ticket.idEstado as 1 | 2,
+    )
+      ? ESTADO.EN_ATENCION
+      : ticket.idEstado;
 
-      UpdateEstadoTicketDto,
-
-  ) {
-
-    const ticket =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
+    const consulta = this.ticketRepository
+      .createQueryBuilder()
+      .update(Ticket)
+      .set({ idTecnico: idAgente, idEstado: nuevoEstado })
+      .where('idTicket = :idTicket', { idTicket })
+      .andWhere('idEstado = :estadoActual', {
+        estadoActual: ticket.idEstado,
       });
 
-
-
-    if (!ticket) {
-
-      throw new NotFoundException(
-
-        'El ticket no existe',
-
-      );
-
+    if (idAnterior === null) {
+      consulta.andWhere('idTecnico IS NULL');
+    } else {
+      consulta.andWhere('idTecnico = :idAnterior', { idAnterior });
     }
 
+    const resultado = await consulta.execute();
 
-
-    if (
-
-      ticket.idTecnico !==
-
-      idTecnico
-
-    ) {
-
-      throw new ForbiddenException(
-
-        'El ticket no está asignado a este técnico',
-
-      );
-
-    }
-
-
-
-    const estadoActual =
-
-      ticket.idEstado;
-
-
-
-    const estadoNuevo =
-
-      updateEstadoTicketDto.idEstado;
-
-
-
-    if (
-
-      estadoNuevo < 1 ||
-
-      estadoNuevo > 6
-
-    ) {
-
+    if (!resultado.affected) {
       throw new BadRequestException(
-
-        'El estado indicado no es válido',
-
+        'El ticket cambió mientras lo tomaba. Actualice la página e intente de nuevo.',
       );
-
     }
 
+    await this.bitacoraService.registrar(
+      idTicket,
+      idAgente,
+      'Ticket autoasignado',
+      anterior
+        ? `${agente.usuario} tomó el ticket (antes asignado a ${anterior}). Estado: ${this.nombreEstado(nuevoEstado)}.`
+        : `${agente.usuario} se autoasignó el ticket. Estado: ${this.nombreEstado(nuevoEstado)}.`,
+    );
 
+    await this.notificarInterno(
+      idAnterior,
+      idAgente,
+      'Ticket reasignado',
+      `${agente.usuario} tomó el ticket ${ticket.codigo}: ${ticket.titulo}.`,
+      idTicket,
+    );
+
+    await this.notificarInterno(
+      ticket.idSolicitante,
+      idAgente,
+      'Ticket asignado',
+      `Su ticket ${ticket.codigo} fue asignado a ${agente.usuario}.`,
+      idTicket,
+    );
+
+    await this.notificador.ticketAsignado(idTicket, idAgente);
+
+    return this.obtenerTicket(idTicket);
+  }
+
+  /*
+   * Asignar o reasignar responsable, prioridad y estado.
+   * Disponible para cualquier agente.
+   */
+  async gestionarAtencion(
+    idTicket: number,
+    dto: UpdateAtencionTicketDto,
+    idUsuario: number,
+  ) {
+    const ticket = await this.obtenerTicket(idTicket);
+
+    if (!ESTADOS_ABIERTOS.includes(ticket.idEstado)) {
+      throw new BadRequestException(
+        'Un ticket Resuelto o Cerrado no puede reasignarse. Reábralo primero.',
+      );
+    }
 
     if (
-
-      estadoActual ===
-
-      estadoNuevo
-
+      ![ESTADO.EN_REVISION, ESTADO.EN_ATENCION, ESTADO.PENDIENTE].includes(
+        dto.idEstado as 2 | 3 | 4,
+      )
     ) {
-
       throw new BadRequestException(
-
-        'El ticket ya se encuentra en ese estado',
-
+        'Desde la asignación solo se puede colocar el ticket En revisión, En atención o Pendiente',
       );
-
     }
 
+    const agente = await this.obtenerAgenteActivo(dto.idTecnico);
 
+    const prioridad = await this.prioridadRepository.findOne({
+      where: { idPrioridad: dto.idPrioridad },
+    });
 
-    if (
-
-      estadoActual === 6
-
-    ) {
-
-      throw new BadRequestException(
-
-        'Un ticket cerrado ya no puede cambiar de estado',
-
-      );
-
+    if (!prioridad) {
+      throw new BadRequestException('La prioridad seleccionada no existe');
     }
 
-
-
-    /*
-
-     * El cierre ya no corresponde
-
-     * directamente al técnico.
-
-     */
-
-    if (
-
-      estadoNuevo === 6
-
-    ) {
-
-      throw new BadRequestException(
-
-        'El cierre del ticket debe ser confirmado por el solicitante',
-
-      );
-
+    if (!prioridad.activo) {
+      throw new BadRequestException('La prioridad seleccionada está inactiva');
     }
 
+    const cambioResponsable = ticket.idTecnico !== dto.idTecnico;
+    const idAnterior = ticket.idTecnico;
 
+    await this.ticketRepository.update(idTicket, {
+      idTecnico: dto.idTecnico,
+      idPrioridad: dto.idPrioridad,
+      idEstado: dto.idEstado,
+    });
 
-    const transicionesPermitidas: Record<
+    await this.bitacoraService.registrar(
+      idTicket,
+      idUsuario,
+      cambioResponsable ? 'Ticket asignado' : 'Atención actualizada',
+      `Responsable: ${agente.usuario}. Prioridad: ${prioridad.nombre}. Estado: ${this.nombreEstado(dto.idEstado)}.`,
+    );
 
-      number,
+    if (cambioResponsable) {
+      await this.notificarInterno(
+        dto.idTecnico,
+        idUsuario,
+        'Nuevo ticket asignado',
+        `Se le asignó el ticket ${ticket.codigo}: ${ticket.titulo}. Prioridad: ${prioridad.nombre}.`,
+        idTicket,
+      );
 
-      number[]
+      await this.notificarInterno(
+        idAnterior,
+        idUsuario,
+        'Ticket reasignado',
+        `El ticket ${ticket.codigo} fue reasignado a ${agente.usuario}.`,
+        idTicket,
+      );
 
-    > = {
+      await this.notificarInterno(
+        ticket.idSolicitante,
+        idUsuario,
+        'Ticket asignado',
+        `Su ticket ${ticket.codigo} fue asignado a ${agente.usuario}.`,
+        idTicket,
+      );
 
-      3: [
+      await this.notificador.ticketAsignado(idTicket, idUsuario);
+    }
 
-        4,
+    return this.obtenerTicket(idTicket);
+  }
 
-        5,
+  /* ------------------------------------------------------------------
+   * Estados
+   * ------------------------------------------------------------------ */
 
-      ],
+  /*
+   * Cambio de estado por cualquier agente.
+   *
+   * Abierto (Nuevo, En revisión, En atención, Pendiente)
+   *   -> En revisión, En atención, Pendiente, Resuelto
+   * Resuelto -> Cerrado | En atención (reabrir)
+   * Cerrado  -> En atención (reabrir)
+   */
+  async actualizarEstado(
+    idTicket: number,
+    idUsuario: number,
+    dto: UpdateEstadoTicketDto,
+  ) {
+    const ticket = await this.obtenerTicket(idTicket);
+    const actor = await this.obtenerAgenteActivo(idUsuario);
 
+    const estadoActual = ticket.idEstado;
+    const estadoNuevo = dto.idEstado;
 
+    if (!NOMBRE_ESTADO[estadoNuevo]) {
+      throw new BadRequestException('El estado indicado no es válido');
+    }
 
-      4: [
+    if (estadoActual === estadoNuevo) {
+      throw new BadRequestException('El ticket ya se encuentra en ese estado');
+    }
 
-        3,
-
-        5,
-
-      ],
-
+    const transiciones: Record<number, number[]> = {
+      [ESTADO.NUEVO]: [2, 3, 4, 5],
+      [ESTADO.EN_REVISION]: [3, 4, 5],
+      [ESTADO.EN_ATENCION]: [2, 4, 5],
+      [ESTADO.PENDIENTE]: [2, 3, 5],
+      [ESTADO.RESUELTO]: [3, 6],
+      [ESTADO.CERRADO]: [3],
     };
 
-
-
-    const estadosPermitidos =
-
-      transicionesPermitidas[
-
-        estadoActual
-
-      ] ?? [];
-
-
-
-    if (
-
-      !estadosPermitidos.includes(
-
-        estadoNuevo,
-
-      )
-
-    ) {
-
+    if (!(transiciones[estadoActual] ?? []).includes(estadoNuevo)) {
       throw new BadRequestException(
-
-        'La transición de estado solicitada no está permitida',
-
+        `No se permite cambiar de ${this.nombreEstado(estadoActual)} a ${this.nombreEstado(estadoNuevo)}`,
       );
-
     }
 
+    /* Resolver */
+    if (estadoNuevo === ESTADO.RESUELTO) {
+      const resolucion = dto.resolucion?.trim() ?? '';
 
-
-    let resolucionLimpia:
-
-      string | null = null;
-
-
-
-    if (
-
-      estadoNuevo === 5
-
-    ) {
-
-      resolucionLimpia =
-
-        updateEstadoTicketDto.resolucion
-
-          ?.trim() ?? '';
-
-
-
-      if (!resolucionLimpia) {
-
+      if (!resolucion) {
         throw new BadRequestException(
-
           'Debe registrar la solución antes de marcar el ticket como Resuelto',
-
         );
-
       }
 
-    }
+      const idTecnico = ticket.idTecnico ?? idUsuario;
 
-
-
-    const nombresEstados: Record<
-
-      number,
-
-      string
-
-    > = {
-
-      1: 'Nuevo',
-
-      2: 'En revisión',
-
-      3: 'En atención',
-
-      4: 'Pendiente',
-
-      5: 'Resuelto',
-
-      6: 'Cerrado',
-
-    };
-
-
-
-    const nombreEstadoAnterior =
-
-      ticket.estado?.nombre ??
-
-      nombresEstados[
-
-        estadoActual
-
-      ] ??
-
-      `ID ${estadoActual}`;
-
-
-
-    if (
-
-      estadoNuevo === 5
-
-    ) {
-
-      await this.ticketRepository.update(
-
-        idTicket,
-
-        {
-
-          idEstado: 5,
-
-
-
-          resolucion:
-
-            resolucionLimpia,
-
-
-
-          fechaResolucion:
-
-            new Date(),
-
-
-
-          fechaCierre: null,
-
-        },
-
-      );
-
-    } else {
-
-      await this.ticketRepository.update(
-
-        idTicket,
-
-        {
-
-          idEstado:
-
-            estadoNuevo,
-
-        },
-
-      );
-
-    }
-
-
-
-    const ticketActualizado =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
+      await this.ticketRepository.update(idTicket, {
+        idEstado: ESTADO.RESUELTO,
+        idTecnico,
+        resolucion,
+        fechaResolucion: new Date(),
+        fechaCierre: null,
       });
 
-
-
-    if (!ticketActualizado) {
-
-      throw new NotFoundException(
-
-        'No fue posible recuperar el ticket actualizado',
-
-      );
-
-    }
-
-
-
-    const nombreEstadoNuevo =
-
-      ticketActualizado.estado
-
-        ?.nombre ??
-
-      nombresEstados[
-
-        estadoNuevo
-
-      ] ??
-
-      `ID ${estadoNuevo}`;
-
-
-
-    if (
-
-      estadoNuevo === 5
-
-    ) {
-
       await this.bitacoraService.registrar(
-
         idTicket,
-
-
-
-        idTecnico,
-
-
-
+        idUsuario,
         'Ticket resuelto',
-
-
-
-        `El estado cambió de ${nombreEstadoAnterior} a Resuelto. Solución registrada: ${resolucionLimpia}.`,
-
+        `${actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a Resuelto. Solución: ${resolucion}`,
       );
 
-    } else {
+      await this.notificarInterno(
+        ticket.idSolicitante,
+        idUsuario,
+        'Solución pendiente de confirmación',
+        `El ticket ${ticket.codigo}: ${ticket.titulo} fue marcado como Resuelto. Revise la solución para confirmarla o reabrir el ticket.`,
+        idTicket,
+      );
+
+      await this.notificarInterno(
+        ticket.idTecnico,
+        idUsuario,
+        'Ticket resuelto',
+        `${actor.usuario} resolvió el ticket ${ticket.codigo}.`,
+        idTicket,
+      );
+
+      await this.notificador.ticketResuelto(idTicket, idUsuario);
+
+      return this.obtenerTicket(idTicket);
+    }
+
+    /* Cerrar */
+    if (estadoNuevo === ESTADO.CERRADO) {
+      await this.ticketRepository.update(idTicket, {
+        idEstado: ESTADO.CERRADO,
+        fechaCierre: new Date(),
+      });
 
       await this.bitacoraService.registrar(
-
         idTicket,
-
-
-
-        idTecnico,
-
-
-
-        'Estado actualizado',
-
-
-
-        `El estado cambió de ${nombreEstadoAnterior} a ${nombreEstadoNuevo}.`,
-
+        idUsuario,
+        'Ticket cerrado',
+        `${actor.usuario} cerró el ticket.`,
       );
 
-    }
-
-
-
-    if (
-
-      estadoNuevo === 5
-
-    ) {
-
-      await this.notificacionesService.crear(
-
+      await this.notificarInterno(
         ticket.idSolicitante,
-
-
-
-        'Solución pendiente de confirmación',
-
-
-
-        `El ticket ${ticketActualizado.codigo}: ${ticketActualizado.titulo} fue marcado como Resuelto. Solución: ${resolucionLimpia}. Revise el ticket para confirmar si el problema fue solucionado.`,
-
-
-
+        idUsuario,
+        'Ticket cerrado',
+        `El ticket ${ticket.codigo}: ${ticket.titulo} fue cerrado.`,
         idTicket,
-
       );
 
-    } else {
-
-      await this.notificacionesService.crear(
-
-        ticket.idSolicitante,
-
-
-
-        'Estado de ticket actualizado',
-
-
-
-        `El ticket ${ticketActualizado.codigo}: ${ticketActualizado.titulo} cambió de ${nombreEstadoAnterior} a ${nombreEstadoNuevo}.`,
-
-
-
+      await this.notificarInterno(
+        ticket.idTecnico,
+        idUsuario,
+        'Ticket cerrado',
+        `${actor.usuario} cerró el ticket ${ticket.codigo}.`,
         idTicket,
-
       );
 
+      await this.notificador.ticketCerrado(idTicket, idUsuario);
+
+      return this.obtenerTicket(idTicket);
     }
 
-
-
-    return ticketActualizado;
-
-  }
-
-
-
-  /*
-
-   * El solicitante confirma que
-
-   * la solución funcionó.
-
-   *
-
-   * Resuelto -> Cerrado
-
-   */
-
-  async confirmarResolucion(
-
-    idTicket: number,
-
-    idSolicitante: number,
-
-  ) {
-
-    const ticket =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
-
-    if (!ticket) {
-
-      throw new NotFoundException(
-
-        'El ticket no existe',
-
-      );
-
-    }
-
-
-
+    /* Reabrir */
     if (
-
-      ticket.idSolicitante !==
-
-      idSolicitante
-
+      estadoActual === ESTADO.RESUELTO ||
+      estadoActual === ESTADO.CERRADO
     ) {
+      const motivo = dto.motivo?.trim() || null;
 
-      throw new ForbiddenException(
+      await this.reabrir(ticket, idUsuario, actor.usuario, motivo);
 
-        'No tiene permisos para confirmar la solución de este ticket',
-
-      );
-
+      return this.obtenerTicket(idTicket);
     }
 
-
-
-    if (
-
-      ticket.idEstado !== 5
-
-    ) {
-
-      throw new BadRequestException(
-
-        'El ticket debe encontrarse en estado Resuelto para confirmar la solución',
-
-      );
-
-    }
-
-
-
-    if (
-
-      !ticket.resolucion?.trim()
-
-    ) {
-
-      throw new BadRequestException(
-
-        'El ticket no tiene una solución registrada',
-
-      );
-
-    }
-
-
-
-    await this.ticketRepository.update(
-
-      idTicket,
-
-      {
-
-        idEstado: 6,
-
-
-
-        fechaCierre:
-
-          new Date(),
-
-      },
-
-    );
-
-
-
-    const ticketActualizado =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
-
-    if (!ticketActualizado) {
-
-      throw new NotFoundException(
-
-        'No fue posible recuperar el ticket actualizado',
-
-      );
-
-    }
-
-
+    /* Cambio entre estados abiertos */
+    await this.ticketRepository.update(idTicket, { idEstado: estadoNuevo });
 
     await this.bitacoraService.registrar(
-
       idTicket,
-
-
-
-      idSolicitante,
-
-
-
-      'Solución confirmada',
-
-
-
-      'El solicitante confirmó que la solución fue satisfactoria. El ticket pasó de Resuelto a Cerrado.',
-
+      idUsuario,
+      'Estado actualizado',
+      `${actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a ${this.nombreEstado(estadoNuevo)}.`,
     );
 
+    await this.notificarInterno(
+      ticket.idSolicitante,
+      idUsuario,
+      'Estado de ticket actualizado',
+      `El ticket ${ticket.codigo}: ${ticket.titulo} cambió de ${this.nombreEstado(estadoActual)} a ${this.nombreEstado(estadoNuevo)}.`,
+      idTicket,
+    );
 
-
-    if (
-
-      ticket.idTecnico
-
-    ) {
-
-      await this.notificacionesService.crear(
-
-        ticket.idTecnico,
-
-
-
-        'Ticket cerrado por el solicitante',
-
-
-
-        `El solicitante confirmó la solución del ticket ${ticketActualizado.codigo}: ${ticketActualizado.titulo}. El ticket fue cerrado.`,
-
-
-
-        idTicket,
-
-      );
-
-    }
-
-
-
-    return ticketActualizado;
-
+    return this.obtenerTicket(idTicket);
   }
 
+  private async reabrir(
+    ticket: Ticket,
+    idActor: number | null,
+    nombreActor: string,
+    motivo: string | null,
+  ) {
+    const resolucionAnterior =
+      ticket.resolucion?.trim() || 'Sin solución registrada';
 
+    await this.ticketRepository.update(ticket.idTicket, {
+      idEstado: ESTADO.EN_ATENCION,
+      resolucion: null,
+      fechaResolucion: null,
+      fechaCierre: null,
+    });
+
+    await this.bitacoraService.registrar(
+      ticket.idTicket,
+      idActor,
+      'Ticket reabierto',
+      `${nombreActor} reabrió el ticket (estaba ${this.nombreEstado(ticket.idEstado)}).${
+        motivo ? ` Motivo: ${motivo}.` : ''
+      } Solución anterior: ${resolucionAnterior}`,
+    );
+
+    await this.notificarInterno(
+      ticket.idTecnico,
+      idActor,
+      'El ticket requiere nueva atención',
+      `El ticket ${ticket.codigo}: ${ticket.titulo} fue reabierto.${
+        motivo ? ` Motivo: ${motivo}` : ''
+      }`,
+      ticket.idTicket,
+    );
+
+    await this.notificarInterno(
+      ticket.idSolicitante,
+      idActor,
+      'Ticket reabierto',
+      `El ticket ${ticket.codigo}: ${ticket.titulo} fue reabierto y regresó a atención.`,
+      ticket.idTicket,
+    );
+
+    await this.notificador.ticketReabierto(ticket.idTicket, idActor, motivo);
+  }
+
+  private async cerrarPorSolicitante(
+    ticket: Ticket,
+    idSolicitante: number | null,
+    nombre: string,
+  ) {
+    if (ticket.idEstado !== ESTADO.RESUELTO) {
+      throw new BadRequestException(
+        'El ticket debe encontrarse en estado Resuelto para confirmar la solución',
+      );
+    }
+
+    await this.ticketRepository.update(ticket.idTicket, {
+      idEstado: ESTADO.CERRADO,
+      fechaCierre: new Date(),
+    });
+
+    await this.bitacoraService.registrar(
+      ticket.idTicket,
+      idSolicitante,
+      'Solución confirmada',
+      `${nombre} confirmó que la solución fue satisfactoria. El ticket pasó de Resuelto a Cerrado.`,
+    );
+
+    await this.notificarInterno(
+      ticket.idTecnico,
+      idSolicitante,
+      'Ticket cerrado por el solicitante',
+      `El solicitante confirmó la solución del ticket ${ticket.codigo}: ${ticket.titulo}. El ticket fue cerrado.`,
+      ticket.idTicket,
+    );
+
+    await this.notificador.ticketCerrado(ticket.idTicket, idSolicitante);
+  }
 
   /*
-
-   * El solicitante indica que
-
-   * la solución NO resolvió
-
-   * el incidente.
-
-   *
-
-   * Resuelto -> En atención
-
+   * Solicitante con cuenta confirma la solución: Resuelto -> Cerrado
    */
+  async confirmarResolucion(idTicket: number, idSolicitante: number) {
+    const ticket = await this.obtenerTicket(idTicket);
 
-  async reabrirTicket(
-
-    idTicket: number,
-
-
-
-    idSolicitante: number,
-
-
-
-    reabrirTicketDto:
-
-      ReabrirTicketDto,
-
-  ) {
-
-    const ticket =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
-
-    if (!ticket) {
-
-      throw new NotFoundException(
-
-        'El ticket no existe',
-
-      );
-
-    }
-
-
-
-    if (
-
-      ticket.idSolicitante !==
-
-      idSolicitante
-
-    ) {
-
+    if (ticket.idSolicitante !== idSolicitante) {
       throw new ForbiddenException(
-
-        'No tiene permisos para reabrir este ticket',
-
+        'No tiene permisos para confirmar la solución de este ticket',
       );
-
     }
 
+    await this.cerrarPorSolicitante(ticket, idSolicitante, 'El solicitante');
 
+    return this.obtenerTicket(idTicket);
+  }
 
-    if (
+  /*
+   * Solicitante con cuenta indica que el problema continúa:
+   * Resuelto -> En atención
+   */
+  async reabrirTicket(
+    idTicket: number,
+    idSolicitante: number,
+    reabrirTicketDto: ReabrirTicketDto,
+  ) {
+    const ticket = await this.obtenerTicket(idTicket);
 
-      ticket.idEstado !== 5
+    if (ticket.idSolicitante !== idSolicitante) {
+      throw new ForbiddenException('No tiene permisos para reabrir este ticket');
+    }
 
-    ) {
-
+    if (ticket.idEstado !== ESTADO.RESUELTO) {
       throw new BadRequestException(
-
         'Solo un ticket en estado Resuelto puede regresar a atención',
-
       );
-
     }
 
-
-
-    const motivo =
-
-      reabrirTicketDto.motivo
-
-        .trim();
-
-
+    const motivo = reabrirTicketDto.motivo.trim();
 
     if (!motivo) {
-
       throw new BadRequestException(
-
         'Debe indicar el motivo por el cual el problema continúa',
-
       );
-
     }
 
+    await this.reabrir(ticket, idSolicitante, 'El solicitante', motivo);
 
-
-    const resolucionAnterior =
-
-      ticket.resolucion?.trim() ??
-
-      'Sin solución registrada';
-
-
-
-    await this.ticketRepository.update(
-
-      idTicket,
-
-      {
-
-        idEstado: 3,
-
-
-
-        resolucion: null,
-
-
-
-        fechaResolucion: null,
-
-
-
-        fechaCierre: null,
-
-      },
-
-    );
-
-
-
-    const ticketActualizado =
-
-      await this.ticketRepository.findOne({
-
-        where: {
-
-          idTicket,
-
-        },
-
-      });
-
-
-
-    if (!ticketActualizado) {
-
-      throw new NotFoundException(
-
-        'No fue posible recuperar el ticket actualizado',
-
-      );
-
-    }
-
-
-
-    await this.bitacoraService.registrar(
-
-      idTicket,
-
-
-
-      idSolicitante,
-
-
-
-      'Solución no confirmada',
-
-
-
-      `El solicitante indicó que el problema continúa. Motivo: ${motivo}. Solución propuesta anteriormente: ${resolucionAnterior}. El ticket regresó de Resuelto a En atención.`,
-
-    );
-
-
-
-    if (
-
-      ticket.idTecnico
-
-    ) {
-
-      await this.notificacionesService.crear(
-
-        ticket.idTecnico,
-
-
-
-        'El ticket requiere nueva atención',
-
-
-
-        `El solicitante indicó que el problema del ticket ${ticketActualizado.codigo}: ${ticketActualizado.titulo} continúa. Motivo: ${motivo}. El ticket regresó a En atención.`,
-
-
-
-        idTicket,
-
-      );
-
-    }
-
-
-
-    return ticketActualizado;
-
+    return this.obtenerTicket(idTicket);
   }
 
+  /* ------------------------------------------------------------------
+   * Portal público (seguimiento con token)
+   * ------------------------------------------------------------------ */
 
+  private async obtenerTicketPublico(
+    codigo: string,
+    token: string,
+  ): Promise<Ticket> {
+    if (!codigo || !token) {
+      throw new NotFoundException('Ticket no encontrado');
+    }
 
-  async findBitacora(
+    const fila = await this.ticketRepository.findOne({
+      where: { codigo, tokenPublico: token },
+      select: { idTicket: true },
+    });
 
-    idTicket: number,
+    if (!fila) {
+      throw new NotFoundException('Ticket no encontrado');
+    }
 
-    idUsuario: number,
-
-    rol: string,
-
-  ) {
-
-    await this.findOne(
-
-      idTicket,
-
-      idUsuario,
-
-      rol,
-
-    );
-
-
-
-    return this.bitacoraService.findByTicket(
-
-      idTicket,
-
-    );
-
+    return this.obtenerTicket(fila.idTicket);
   }
 
+  async consultarPublico(codigo: string, token: string) {
+    const ticket = await this.obtenerTicketPublico(codigo, token);
+
+    const bitacora = await this.bitacoraService.findByTicket(ticket.idTicket);
+
+    const adjuntos = await this.adjuntosTicketService.listarSinValidar(
+      ticket.idTicket,
+    );
+
+    return {
+      codigo: ticket.codigo,
+      asunto: ticket.titulo,
+      descripcion: ticket.descripcion,
+      correo: ticket.correoSolicitante,
+      area: ticket.categoria?.nombre ?? null,
+      estado: ticket.estado?.nombre ?? this.nombreEstado(ticket.idEstado),
+      idEstado: ticket.idEstado,
+      prioridad: ticket.prioridad?.nombre ?? null,
+      responsable: ticket.tecnico?.usuario ?? null,
+      resolucion: ticket.resolucion,
+      fechaCreacion: ticket.fechaCreacion,
+      fechaActualizacion: ticket.fechaActualizacion,
+      fechaResolucion: ticket.fechaResolucion,
+      fechaCierre: ticket.fechaCierre,
+      adjuntos: adjuntos.map((a) => ({
+        nombre: a.nombreOriginal,
+        tamano: a.tamano,
+        fecha: a.fechaCreacion,
+      })),
+      historial: bitacora.map((b) => ({
+        accion: b.accion,
+        fecha: b.fecha,
+      })),
+    };
+  }
+
+  async confirmarPublico(codigo: string, token: string) {
+    const ticket = await this.obtenerTicketPublico(codigo, token);
+
+    await this.cerrarPorSolicitante(
+      ticket,
+      null,
+      ticket.correoSolicitante ?? 'El solicitante',
+    );
+
+    return this.consultarPublico(codigo, token);
+  }
+
+  async reabrirPublico(codigo: string, token: string, motivo: string) {
+    const ticket = await this.obtenerTicketPublico(codigo, token);
+
+    if (ticket.idEstado !== ESTADO.RESUELTO) {
+      throw new BadRequestException(
+        'Solo un ticket en estado Resuelto puede reabrirse',
+      );
+    }
+
+    const motivoLimpio = motivo?.trim();
+
+    if (!motivoLimpio) {
+      throw new BadRequestException(
+        'Debe indicar el motivo por el cual el problema continúa',
+      );
+    }
+
+    await this.reabrir(
+      ticket,
+      null,
+      ticket.correoSolicitante ?? 'El solicitante',
+      motivoLimpio,
+    );
+
+    return this.consultarPublico(codigo, token);
+  }
 }

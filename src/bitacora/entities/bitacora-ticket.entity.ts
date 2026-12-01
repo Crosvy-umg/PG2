@@ -22,10 +22,10 @@ export class BitacoraTicket {
   @JoinColumn({ name: 'idTicket' })
   ticket: Ticket;
 
-  @Column({ type: 'int' })
-  idUsuario: number;
+  @Column({ type: 'int', nullable: true })
+  idUsuario: number | null;
 
-  @ManyToOne(() => User)
+  @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: 'idUsuario' })
   usuario: User;
 
@@ -36,8 +36,7 @@ export class BitacoraTicket {
   accion: string;
 
   @Column({
-    type: 'varchar',
-    length: 255,
+    type: 'text',
     nullable: true,
   })
   detalle: string | null;

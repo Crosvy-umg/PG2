@@ -16,6 +16,8 @@ import {
 
 import AppShell from '../../../components/AppShell';
 
+import PanelAsignacion from '@/components/PanelAsignacion';
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -41,7 +43,11 @@ interface Ticket {
   solicitante: {
     id: number;
     usuario: string;
-  };
+  } | null;
+
+  correoSolicitante?: string | null;
+
+  origen?: string;
 
   tecnico: {
     id: number;
@@ -476,45 +482,39 @@ export default function DetalleTicketPage() {
   function obtenerEstadosPermitidos(
     idEstadoActual: number,
   ): OpcionEstado[] {
-    switch (idEstadoActual) {
-      case 3:
-        return [
-          {
-            idEstado: 4,
-            nombre: 'Pendiente',
-          },
-          {
-            idEstado: 5,
-            nombre: 'Resuelto',
-          },
-        ];
+    const nombres: Record<number, string> = {
+      2: 'En revisión',
+      3: 'En atención',
+      4: 'Pendiente',
+      5: 'Resuelto',
+      6: 'Cerrado',
+    };
 
-      case 4:
-        return [
-          {
-            idEstado: 3,
-            nombre: 'En atención',
-          },
-          {
-            idEstado: 5,
-            nombre: 'Resuelto',
-          },
-        ];
+    /*
+     * Cualquier agente puede mover el ticket:
+     * abiertos -> revisión / atención / pendiente / resuelto
+     * Resuelto -> Cerrado o reabrir (En atención)
+     * Cerrado  -> reabrir (En atención)
+     */
+    const transiciones: Record<number, number[]> = {
+      1: [2, 3, 4, 5],
+      2: [3, 4, 5],
+      3: [2, 4, 5],
+      4: [2, 3, 5],
+      5: [6, 3],
+      6: [3],
+    };
 
-      /*
-       * Un ticket Resuelto ya no puede
-       * ser cerrado directamente por
-       * el técnico.
-       *
-       * El solicitante debe confirmar
-       * la solución.
-       */
-      case 5:
-        return [];
-
-      default:
-        return [];
-    }
+    return (transiciones[idEstadoActual] ?? []).map(
+      (idEstado) => ({
+        idEstado,
+        nombre:
+          idEstado === 3 &&
+          [5, 6].includes(idEstadoActual)
+            ? 'Reabrir (En atención)'
+            : nombres[idEstado],
+      }),
+    );
   }
 
   async function actualizarEstado() {
@@ -567,9 +567,25 @@ export default function DetalleTicketPage() {
       const body: {
         idEstado: number;
         resolucion?: string;
+        motivo?: string;
       } = {
         idEstado: idEstadoNuevo,
       };
+
+      const esReapertura =
+        idEstadoNuevo === 3 &&
+        !!ticket &&
+        [5, 6].includes(
+          ticket.estado.idEstado,
+        );
+
+      if (
+        esReapertura &&
+        resolucionTecnica.trim()
+      ) {
+        body.motivo =
+          resolucionTecnica.trim();
+      }
 
       if (idEstadoNuevo === 5) {
         body.resolucion =
@@ -637,7 +653,11 @@ export default function DetalleTicketPage() {
 
       if (idEstadoNuevo === 5) {
         setMensajeExito(
-          'El ticket fue marcado como Resuelto. Ahora debe esperar la confirmación del solicitante.',
+          'El ticket fue marcado como Resuelto. Se notificó al solicitante para que confirme la solución.',
+        );
+      } else if (idEstadoNuevo === 6) {
+        setMensajeExito(
+          'El ticket fue cerrado.',
         );
       } else {
         setMensajeExito(
@@ -1497,15 +1517,22 @@ export default function DetalleTicketPage() {
     );
   }
 
+  /*
+   * Agente: Técnico, Supervisor o Administrador.
+   */
   const esTecnico =
-    perfil.idRol === 2 ||
-    perfil.rol?.trim() ===
-      'Técnico';
+    [2, 6, 7].includes(
+      Number(perfil.idRol),
+    );
 
+  /*
+   * Solicitante: quien creó el ticket
+   * (y no es agente).
+   */
   const esSolicitante =
-    perfil.idRol === 1 ||
-    perfil.rol?.trim() ===
-      'Solicitante';
+    !esTecnico &&
+    ticket.solicitante?.id ===
+      perfil.sub;
 
   const estadosPermitidos =
     esTecnico
@@ -1516,6 +1543,12 @@ export default function DetalleTicketPage() {
 
   const seleccionaResuelto =
     Number(estadoSeleccionado) === 5;
+
+  const seleccionaReapertura =
+    Number(estadoSeleccionado) === 3 &&
+    [5, 6].includes(
+      ticket.estado.idEstado,
+    );
 
   return (
     <AppShell perfil={perfil}>
@@ -1629,10 +1662,9 @@ export default function DetalleTicketPage() {
                     </p>
 
                     <p className="mt-1 font-semibold text-slate-900">
-                      {
-                        ticket.solicitante
-                          .usuario
-                      }
+                      {ticket.solicitante?.usuario ??
+                        ticket.correoSolicitante ??
+                        'Sin solicitante'}
                     </p>
                   </div>
 
@@ -2262,6 +2294,40 @@ export default function DetalleTicketPage() {
               </div>
             </div>
 
+            {/* ASIGNACIÓN */}
+            {esTecnico &&
+              [1, 2, 3, 4].includes(
+                ticket.estado.idEstado,
+              ) && (
+                <PanelAsignacion
+                  idTicket={ticket.idTicket}
+                  idUsuario={perfil.sub}
+                  idTecnicoActual={
+                    ticket.tecnico?.id ?? null
+                  }
+                  idPrioridadActual={
+                    ticket.prioridad
+                      ?.idPrioridad ?? null
+                  }
+                  idEstadoActual={
+                    ticket.estado.idEstado
+                  }
+                  onActualizado={async (
+                    texto,
+                  ) => {
+                    setMensaje('');
+                    setMensajeExito(texto);
+                    await cargarInformacion(
+                      false,
+                    );
+                  }}
+                  onError={(texto) => {
+                    setMensajeExito('');
+                    setMensaje(texto);
+                  }}
+                />
+              )}
+
             {/* GESTIÓN */}
             <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
@@ -2308,13 +2374,9 @@ export default function DetalleTicketPage() {
                         valor,
                       );
 
-                      if (
-                        Number(valor) !== 5
-                      ) {
-                        setResolucionTecnica(
-                          '',
-                        );
-                      }
+                      setResolucionTecnica(
+                        '',
+                      );
 
                       setMensaje('');
                       setMensajeExito('');
@@ -2340,6 +2402,32 @@ export default function DetalleTicketPage() {
                       ),
                     )}
                   </select>
+
+                  {seleccionaReapertura && (
+                    <div className="mt-4">
+                      <label
+                        htmlFor="motivoReapertura"
+                        className="mb-2 block text-sm font-semibold text-slate-700"
+                      >
+                        Motivo de reapertura (opcional)
+                      </label>
+
+                      <textarea
+                        id="motivoReapertura"
+                        rows={3}
+                        value={
+                          resolucionTecnica
+                        }
+                        onChange={(event) =>
+                          setResolucionTecnica(
+                            event.target.value,
+                          )
+                        }
+                        placeholder="Indique por qué se reabre el ticket..."
+                        className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                      />
+                    </div>
+                  )}
 
                   {seleccionaResuelto && (
                     <div className="mt-4">

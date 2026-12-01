@@ -237,6 +237,23 @@ export default function Home() {
                 )}
               </form>
 
+              {/* PORTAL PÚBLICO */}
+              <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
+                <p className="text-sm text-[#61605E]">
+                  ¿No tiene cuenta y necesita ayuda?
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push('/soporte')
+                  }
+                  className="mt-3 w-full rounded-lg bg-[#EC2328] px-4 py-3 font-semibold text-white transition hover:bg-red-700"
+                >
+                  Nuevo ticket de soporte
+                </button>
+              </div>
+
               <div className="mt-8 border-t border-slate-200 pt-6">
                 <p className="text-center text-xs leading-5 text-slate-400">
                   Plataforma de gestión y

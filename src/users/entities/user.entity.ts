@@ -21,6 +21,13 @@ export class User {
   usuario: string;
 
   @Column({
+    type: 'varchar',
+    length: 150,
+    nullable: true,
+  })
+  correo: string | null;
+
+  @Column({
   select: false,
 })
 contrasenia: string;

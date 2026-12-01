@@ -76,14 +76,50 @@ export class Ticket {
 
   @Column({
     type: 'int',
+    nullable: true,
   })
-  idSolicitante: number;
+  idSolicitante: number | null;
 
   @ManyToOne(() => User, {
     eager: true,
+    nullable: true,
   })
   @JoinColumn({ name: 'idSolicitante' })
-  solicitante: User;
+  solicitante: User | null;
+
+  /*
+   * Correo del solicitante externo cuando el
+   * ticket se crea desde el portal público.
+   */
+  @Column({
+    type: 'varchar',
+    length: 150,
+    nullable: true,
+  })
+  correoSolicitante: string | null;
+
+  /*
+   * 'Plataforma' o 'Portal público'.
+   */
+  @Column({
+    type: 'varchar',
+    length: 20,
+    default: 'Plataforma',
+  })
+  origen: string;
+
+  /*
+   * Token para que el solicitante externo
+   * consulte y confirme su ticket sin cuenta.
+   */
+  @Column({
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+    unique: true,
+    select: false,
+  })
+  tokenPublico: string | null;
 
   @Column({
     type: 'int',

@@ -26,6 +26,7 @@ interface Rol {
 interface Usuario {
   id: number;
   usuario: string;
+  correo?: string | null;
   activo: boolean;
   idRol: number;
   fechaCreacion?: string;
@@ -34,6 +35,7 @@ interface Usuario {
 
 interface NuevoUsuario {
   usuario: string;
+  correo: string;
   contrasenia: string;
   idRol: number;
 }
@@ -72,9 +74,16 @@ export default function UsuariosPage() {
   const [formulario, setFormulario] =
     useState<NuevoUsuario>({
       usuario: '',
+      correo: '',
       contrasenia: '',
       idRol: 1,
     });
+
+  const [editandoCorreo, setEditandoCorreo] =
+    useState<number | null>(null);
+
+  const [correoEditado, setCorreoEditado] =
+    useState('');
 
   const cargarDatos = useCallback(
     async () => {
@@ -246,6 +255,13 @@ export default function UsuariosPage() {
               usuario:
                 usuarioLimpio,
 
+              ...(formulario.correo.trim()
+                ? {
+                    correo:
+                      formulario.correo.trim(),
+                  }
+                : {}),
+
               contrasenia:
                 formulario.contrasenia,
 
@@ -298,6 +314,7 @@ export default function UsuariosPage() {
 
       setFormulario({
         usuario: '',
+        correo: '',
         contrasenia: '',
         idRol: 1,
       });
@@ -309,6 +326,66 @@ export default function UsuariosPage() {
       );
     } finally {
       setGuardando(false);
+    }
+  }
+
+  async function guardarCorreo(
+    usuario: Usuario,
+  ) {
+    const token =
+      localStorage.getItem(
+        'access_token',
+      );
+
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setMensaje('');
+    setError('');
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/usuarios/${usuario.id}/correo`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type':
+              'application/json',
+            Authorization:
+              `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            correo:
+              correoEditado.trim() || null,
+          }),
+        },
+      );
+
+      if (!respuesta.ok) {
+        const dataError = await respuesta
+          .json()
+          .catch(() => null);
+
+        setError(
+          Array.isArray(dataError?.message)
+            ? dataError.message.join(', ')
+            : dataError?.message ??
+                'No fue posible actualizar el correo.',
+        );
+        return;
+      }
+
+      setMensaje(
+        `Correo de ${usuario.usuario} actualizado.`,
+      );
+      setEditandoCorreo(null);
+      await cargarDatos();
+    } catch {
+      setError(
+        'No fue posible conectar con el servidor.',
+      );
     }
   }
 
@@ -547,6 +624,36 @@ export default function UsuariosPage() {
 
               <div className="mt-4">
                 <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Correo electrónico
+                </label>
+
+                <input
+                  type="email"
+                  name="nuevo-correo"
+                  autoComplete="off"
+                  value={
+                    formulario.correo
+                  }
+                  onChange={(event) =>
+                    setFormulario({
+                      ...formulario,
+                      correo:
+                        event.target
+                          .value,
+                    })
+                  }
+                  placeholder="nombre@grupomaster.com.gt"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                />
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Se usa para enviar las
+                  notificaciones de tickets.
+                </p>
+              </div>
+
+              <div className="mt-4">
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
                   Contraseña
                 </label>
 
@@ -680,6 +787,10 @@ export default function UsuariosPage() {
                         </th>
 
                         <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                          Correo
+                        </th>
+
+                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
                           Rol
                         </th>
 
@@ -726,6 +837,71 @@ export default function UsuariosPage() {
                                   <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-[#1F4697]">
                                     Usted
                                   </span>
+                                )}
+                              </td>
+
+                              <td className="px-5 py-4 text-sm text-slate-700">
+                                {editandoCorreo ===
+                                usuario.id ? (
+                                  <div className="flex min-w-64 items-center gap-2">
+                                    <input
+                                      type="email"
+                                      value={
+                                        correoEditado
+                                      }
+                                      onChange={(event) =>
+                                        setCorreoEditado(
+                                          event.target
+                                            .value,
+                                        )
+                                      }
+                                      placeholder="correo@grupomaster.com.gt"
+                                      className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-[#1F4697]"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        guardarCorreo(
+                                          usuario,
+                                        )
+                                      }
+                                      className="rounded-lg bg-[#1F4697] px-3 py-1.5 text-xs font-semibold text-white"
+                                    >
+                                      Guardar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setEditandoCorreo(
+                                          null,
+                                        )
+                                      }
+                                      className="text-xs text-slate-500 hover:underline"
+                                    >
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditandoCorreo(
+                                        usuario.id,
+                                      );
+                                      setCorreoEditado(
+                                        usuario.correo ??
+                                          '',
+                                      );
+                                    }}
+                                    className="text-left hover:underline"
+                                    title="Editar correo"
+                                  >
+                                    {usuario.correo || (
+                                      <span className="text-amber-600">
+                                        Agregar correo
+                                      </span>
+                                    )}
+                                  </button>
                                 )}
                               </td>
 

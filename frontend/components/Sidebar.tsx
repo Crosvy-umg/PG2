@@ -45,6 +45,14 @@ export default function Sidebar({
         esSupervisor ||
         esAdministrador;
 
+    /*
+     * Agentes: pueden ver, tomar, asignar
+     * y resolver cualquier ticket.
+     */
+    const esAgente =
+        esTecnico ||
+        esAdministrativo;
+
     const opciones: OpcionMenu[] = [
         {
             nombre: 'Inicio',
@@ -55,37 +63,37 @@ export default function Sidebar({
         {
             nombre: 'Crear ticket',
             ruta: '/tickets/nuevo',
-            visible: esSolicitante,
+            visible: true,
         },
 
         {
             nombre: 'Mis tickets',
             ruta: '/tickets/mis-tickets',
-            visible: esSolicitante,
+            visible: true,
         },
 
         {
-            nombre: 'Tickets asignados',
+            nombre: 'Mis asignados',
             ruta: '/tickets/asignados',
-            visible: esTecnico,
+            visible: esAgente,
         },
 
         {
             nombre: 'Tickets disponibles',
             ruta: '/tickets/disponibles',
-            visible: esTecnico,
+            visible: esAgente,
         },
 
         {
             nombre: 'Gestionar tickets',
             ruta: '/tickets/gestion',
-            visible: esAdministrativo,
+            visible: esAgente,
         },
 
         {
             nombre: 'Todos los tickets',
             ruta: '/tickets/todos',
-            visible: esAdministrativo,
+            visible: esAgente,
         },
 
         {
@@ -155,7 +163,7 @@ export default function Sidebar({
             esDetalleTicket()
         ) {
             if (
-                esSolicitante &&
+                !esAgente &&
                 ruta ===
                 '/tickets/mis-tickets'
             ) {
@@ -163,15 +171,7 @@ export default function Sidebar({
             }
 
             if (
-                esTecnico &&
-                ruta ===
-                '/tickets/asignados'
-            ) {
-                return true;
-            }
-
-            if (
-                esAdministrativo &&
+                esAgente &&
                 ruta ===
                 '/tickets/todos'
             ) {

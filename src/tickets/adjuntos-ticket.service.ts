@@ -15,6 +15,8 @@ import { AdjuntoTicket } from './entities/adjunto-ticket.entity';
 
 import { BitacoraService } from '../bitacora/bitacora.service';
 
+import { ROL, esAgente } from '../common/roles.constants';
+
 @Injectable()
 export class AdjuntosTicketService {
   constructor(
@@ -36,15 +38,10 @@ export class AdjuntosTicketService {
     rolUsuario: string,
   ) {
     const puedeAcceder =
-      rolUsuario === 'Administrador' ||
-      rolUsuario === 'Supervisor' ||
+      esAgente(rolUsuario) ||
       (
-        rolUsuario === 'Solicitante' &&
+        rolUsuario === ROL.SOLICITANTE &&
         ticket.idSolicitante === idUsuario
-      ) ||
-      (
-        rolUsuario === 'Técnico' &&
-        ticket.idTecnico === idUsuario
       );
 
     if (!puedeAcceder) {
@@ -88,42 +85,50 @@ export class AdjuntosTicketService {
       );
     }
 
+    return this.registrarArchivos(
+      idTicket,
+      archivos,
+      idUsuario,
+    );
+  }
+
+  /*
+   * Registra en base de datos los archivos ya
+   * guardados en disco por multer.
+   */
+  async registrarArchivos(
+    idTicket: number,
+    archivos: Express.Multer.File[],
+    idUsuario: number | null,
+  ) {
     const adjuntos: AdjuntoTicket[] = [];
 
     for (const archivo of archivos) {
-      const adjunto =
-        this.adjuntoRepository.create({
-          idTicket,
-          nombreOriginal:
-            archivo.originalname,
-          nombreArchivo:
-            archivo.filename,
-          tipoMime:
-            archivo.mimetype,
-          tamano:
-            archivo.size,
-          ruta:
-            archivo.path.replace(
-              /\\/g,
-              '/',
-            ),
-          idUsuario,
-        });
-
       const adjuntoGuardado =
         await this.adjuntoRepository.save(
-          adjunto,
+          this.adjuntoRepository.create({
+            idTicket,
+            nombreOriginal:
+              archivo.originalname,
+            nombreArchivo:
+              archivo.filename,
+            tipoMime:
+              archivo.mimetype,
+            tamano:
+              archivo.size,
+            ruta:
+              archivo.path.replace(
+                /\\/g,
+                '/',
+              ),
+            idUsuario,
+          }),
         );
 
       adjuntos.push(
         adjuntoGuardado,
       );
 
-      /*
-       * Registramos el archivo
-       * agregado en la bitácora
-       * del ticket.
-       */
       await this.bitacoraService.registrar(
         idTicket,
         idUsuario,
@@ -139,6 +144,19 @@ export class AdjuntosTicketService {
         adjuntos.length,
       adjuntos,
     };
+  }
+
+  async listarSinValidar(
+    idTicket: number,
+  ) {
+    return this.adjuntoRepository.find({
+      where: {
+        idTicket,
+      },
+      order: {
+        fechaCreacion: 'ASC',
+      },
+    });
   }
 
   async listarAdjuntos(

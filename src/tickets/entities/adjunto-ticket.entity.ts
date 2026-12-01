@@ -57,14 +57,16 @@ export class AdjuntoTicket {
 
   @Column({
     type: 'int',
+    nullable: true,
   })
-  idUsuario: number;
+  idUsuario: number | null;
 
   @ManyToOne(() => User, {
     eager: true,
+    nullable: true,
   })
   @JoinColumn({ name: 'idUsuario' })
-  usuario: User;
+  usuario: User | null;
 
   @CreateDateColumn()
   fechaCreacion: Date;

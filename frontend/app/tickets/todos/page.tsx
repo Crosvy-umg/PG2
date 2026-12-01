@@ -52,7 +52,8 @@ interface Ticket {
   fechaCierre: string | null;
 
   idSolicitante: number;
-  solicitante?: Usuario;
+  solicitante?: Usuario | null;
+  correoSolicitante?: string | null;
 
   idTecnico: number | null;
   tecnico?: Usuario | null;
@@ -142,12 +143,9 @@ export default function TodosTicketsPage() {
             : dataPerfil;
 
         const autorizado =
-          perfilNormalizado.idRol === 6 ||
-          perfilNormalizado.idRol === 7 ||
-          perfilNormalizado.rol?.trim() ===
-            'Supervisor' ||
-          perfilNormalizado.rol?.trim() ===
-            'Administrador';
+          [2, 6, 7].includes(
+            Number(perfilNormalizado.idRol),
+          );
 
         if (!autorizado) {
           router.replace('/dashboard');
@@ -699,6 +697,7 @@ export default function TodosTicketsPage() {
                           {ticket
                             .solicitante
                             ?.usuario ??
+                            ticket.correoSolicitante ??
                             'Sin solicitante'}
                         </td>
 

@@ -14,7 +14,7 @@ export class BitacoraService {
 
   async registrar(
     idTicket: number,
-    idUsuario: number,
+    idUsuario: number | null,
     accion: string,
     detalle: string | null = null,
   ) {

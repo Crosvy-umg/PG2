@@ -61,3 +61,6 @@ uploads/
 
 # Cache de compilacion de TypeScript
 *.tsbuildinfo
+
+# Respaldos de base de datos
+/respaldos

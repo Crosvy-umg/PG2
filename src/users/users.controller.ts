@@ -13,6 +13,7 @@ import {
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
+import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
 
 import { JwtAuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -38,6 +39,7 @@ export class UsersController {
   @Get('tecnicos')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(
+    'Técnico',
     'Administrador',
     'Supervisor',
   )
@@ -50,6 +52,22 @@ export class UsersController {
   @Roles('Administrador')
   findAll() {
     return this.usersService.findAll();
+  }
+
+  @Patch(':id/correo')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  actualizarCorreo(
+    @Param('id', ParseIntPipe)
+    idUsuario: number,
+
+    @Body()
+    updateUserCorreoDto: UpdateUserCorreoDto,
+  ) {
+    return this.usersService.actualizarCorreo(
+      idUsuario,
+      updateUserCorreoDto,
+    );
   }
 
   @Patch(':id/estado')

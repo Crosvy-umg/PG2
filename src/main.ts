@@ -1,9 +1,16 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app =
+    await NestFactory.create<NestExpressApplication>(AppModule);
+
+  /*
+   * La API está detrás de IIS (ARR) y del ALB de AWS.
+   */
+  app.set('trust proxy', true);
 
   app.useGlobalPipes(
     new ValidationPipe({

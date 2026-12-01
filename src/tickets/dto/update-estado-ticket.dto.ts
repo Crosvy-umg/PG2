@@ -15,4 +15,12 @@ export class UpdateEstadoTicketDto {
   @IsString()
   @MaxLength(2000)
   resolucion?: string;
+
+  /*
+   * Motivo al reabrir un ticket Resuelto o Cerrado.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  motivo?: string;
 }
