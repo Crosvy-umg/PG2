@@ -14,6 +14,7 @@ import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
+import { UpdateUserAreaDto } from './dto/update-user-area.dto';
 
 import { JwtAuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -68,6 +69,16 @@ export class UsersController {
       idUsuario,
       updateUserCorreoDto,
     );
+  }
+
+  @Patch(':id/area')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  actualizarArea(
+    @Param('id', ParseIntPipe) idUsuario: number,
+    @Body() dto: UpdateUserAreaDto,
+  ) {
+    return this.usersService.actualizarArea(idUsuario, dto);
   }
 
   @Patch(':id/estado')

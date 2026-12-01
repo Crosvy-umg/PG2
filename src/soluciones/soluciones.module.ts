@@ -11,10 +11,11 @@ import {
 import { Categoria } from '../categorias/entities/categoria.entity';
 import { Area } from '../areas/entities/area.entity';
 import { AuthModule } from '../auth/auth.module';
+import { User } from '../users/entities/user.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Solucion, Categoria, Area]),
+    TypeOrmModule.forFeature([Solucion, Categoria, Area, User]),
     AuthModule,
   ],
   controllers: [SolucionesController, SolucionesPublicoController],

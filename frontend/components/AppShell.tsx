@@ -94,6 +94,7 @@ export default function AppShell({ perfil, children }: AppShellProps) {
           onCerrarSesion={cerrarSesion}
           menuVisible={estadoMenu !== 'oculto'}
           onAlternarMenu={alternarDesdeEncabezado}
+          mostrarTitulo={estadoMenu !== 'abierto'}
         />
 
         <main className="min-w-0 max-w-full flex-1 overflow-x-hidden">

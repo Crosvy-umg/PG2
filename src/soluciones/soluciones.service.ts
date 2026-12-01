@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,22 @@ import {
 } from './dto/solucion.dto';
 import { Categoria } from '../categorias/entities/categoria.entity';
 import { Area } from '../areas/entities/area.entity';
+import { User } from '../users/entities/user.entity';
+import { ROL } from '../common/roles.constants';
+
+/*
+ * Quién consulta. Las soluciones con publica = false
+ * solo las ven los usuarios de su área, su autor y
+ * los administradores.
+ */
+export interface LectorSolucion {
+  id: number;
+  rol: string | null;
+}
+
+interface Lector extends LectorSolucion {
+  idArea: number | null;
+}
 
 export interface FiltroSoluciones {
   idArea?: number;
@@ -25,6 +42,7 @@ export interface FiltroSoluciones {
   q?: string;
   soloPublicas?: boolean;
   incluirInactivas?: boolean;
+  lector?: LectorSolucion;
 }
 
 @Injectable()
@@ -38,7 +56,57 @@ export class SolucionesService {
 
     @InjectRepository(Area)
     private readonly areaRepository: Repository<Area>,
+
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
+
+  private async cargarLector(lector: LectorSolucion): Promise<Lector> {
+    const usuario = await this.userRepository.findOne({
+      where: { id: lector.id },
+      select: { id: true, idArea: true },
+    });
+
+    return { id: lector.id, rol: lector.rol, idArea: usuario?.idArea ?? null };
+  }
+
+  private puedeVer(
+    solucion: { publica: boolean; idArea: number; idUsuario: number | null },
+    lector: Lector,
+  ) {
+    return (
+      solucion.publica ||
+      lector.rol === ROL.ADMINISTRADOR ||
+      solucion.idUsuario === lector.id ||
+      (lector.idArea !== null && solucion.idArea === lector.idArea)
+    );
+  }
+
+  /*
+   * lector null = portal público: solo publicadas y activas.
+   * Con sesión: según el alcance (todos o solo el área).
+   */
+  private async validarAcceso(
+    solucion: Solucion | null,
+    lector: LectorSolucion | null,
+  ): Promise<Solucion> {
+    if (!solucion) {
+      throw new NotFoundException('La solución no existe');
+    }
+
+    if (!lector) {
+      if (!solucion.publica || !solucion.activo) {
+        throw new NotFoundException('La solución no existe');
+      }
+      return solucion;
+    }
+
+    if (!this.puedeVer(solucion, await this.cargarLector(lector))) {
+      throw new NotFoundException('La solución no existe');
+    }
+
+    return solucion;
+  }
 
   /*
    * Valida área y categoría (la categoría debe pertenecer al área).
@@ -90,6 +158,20 @@ export class SolucionesService {
 
     if (filtro.soloPublicas) {
       consulta.andWhere('s.publica = 1');
+    } else if (filtro.lector && filtro.lector.rol !== ROL.ADMINISTRADOR) {
+      const lector = await this.cargarLector(filtro.lector);
+
+      consulta.andWhere(
+        new Brackets((qb) => {
+          qb.where('s.publica = 1').orWhere('s.idUsuario = :idLector', {
+            idLector: lector.id,
+          });
+
+          if (lector.idArea) {
+            qb.orWhere('s.idArea = :areaLector', { areaLector: lector.idArea });
+          }
+        }),
+      );
     }
 
     if (filtro.idCategoria) {
@@ -213,22 +295,57 @@ export class SolucionesService {
   }
 
   /*
-   * Contenido HTML de un documento creado en el sitio.
+   * Elimina la solución y su documento del servidor.
+   * Pueden hacerlo administradores, supervisores o su autor.
    */
-  async contenido(idSolucion: number, soloPublicas: boolean) {
+  async eliminar(idSolucion: number, lector: LectorSolucion) {
     const solucion = await this.solucionRepository.findOne({
       where: { idSolucion },
-      select: {
-        idSolucion: true,
-        contenidoHtml: true,
-        publica: true,
-        activo: true,
-      },
+      select: { idSolucion: true, ruta: true, idUsuario: true },
     });
 
-    if (!solucion || (soloPublicas && (!solucion.publica || !solucion.activo))) {
+    if (!solucion) {
       throw new NotFoundException('La solución no existe');
     }
+
+    const permitido =
+      lector.rol === ROL.ADMINISTRADOR ||
+      lector.rol === ROL.SUPERVISOR ||
+      solucion.idUsuario === lector.id;
+
+    if (!permitido) {
+      throw new ForbiddenException(
+        'Solo un administrador, un supervisor o el autor pueden eliminar esta solución',
+      );
+    }
+
+    await this.solucionRepository.delete(idSolucion);
+
+    if (solucion.ruta) {
+      await unlink(solucion.ruta).catch(() => undefined);
+    }
+
+    return { idSolucion, eliminada: true };
+  }
+
+  /*
+   * Contenido HTML de un documento creado en el sitio.
+   */
+  async contenido(idSolucion: number, lector: LectorSolucion | null) {
+    const solucion = await this.validarAcceso(
+      await this.solucionRepository.findOne({
+        where: { idSolucion },
+        select: {
+          idSolucion: true,
+          contenidoHtml: true,
+          publica: true,
+          activo: true,
+          idArea: true,
+          idUsuario: true,
+        },
+      }),
+      lector,
+    );
 
     return { idSolucion, contenidoHtml: solucion.contenidoHtml };
   }
@@ -303,22 +420,23 @@ export class SolucionesService {
   /*
    * Datos del archivo para descargarlo; suma una descarga.
    */
-  async archivo(idSolucion: number, soloPublicas: boolean) {
-    const solucion = await this.solucionRepository.findOne({
-      where: { idSolucion },
-      select: {
-        idSolucion: true,
-        nombreOriginal: true,
-        tipoMime: true,
-        ruta: true,
-        publica: true,
-        activo: true,
-      },
-    });
-
-    if (!solucion || (soloPublicas && (!solucion.publica || !solucion.activo))) {
-      throw new NotFoundException('La solución no existe');
-    }
+  async archivo(idSolucion: number, lector: LectorSolucion | null) {
+    const solucion = await this.validarAcceso(
+      await this.solucionRepository.findOne({
+        where: { idSolucion },
+        select: {
+          idSolucion: true,
+          nombreOriginal: true,
+          tipoMime: true,
+          ruta: true,
+          publica: true,
+          activo: true,
+          idArea: true,
+          idUsuario: true,
+        },
+      }),
+      lector,
+    );
 
     await this.solucionRepository.increment({ idSolucion }, 'descargas', 1);
 

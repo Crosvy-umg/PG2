@@ -18,6 +18,8 @@ interface HeaderProps {
   onCerrarSesion: () => void;
   menuVisible?: boolean;
   onAlternarMenu?: () => void;
+  /* El título se muestra aquí solo si el menú lateral no lo muestra. */
+  mostrarTitulo?: boolean;
 }
 
 interface Notificacion {
@@ -40,6 +42,7 @@ export default function Header({
   onCerrarSesion,
   menuVisible = true,
   onAlternarMenu,
+  mostrarTitulo = false,
 }: HeaderProps) {
   const router = useRouter();
 
@@ -359,15 +362,11 @@ export default function Header({
             className="h-auto w-[118px] object-contain sm:w-[170px] lg:w-[190px]"
           />
 
-          <div className="hidden border-l border-slate-200 pl-4 xl:block">
-            <p className="font-semibold text-slate-900">
+          {mostrarTitulo && (
+            <p className="hidden border-l border-slate-200 pl-4 font-semibold text-slate-900 lg:block">
               Portal de Tickets
             </p>
-
-            <p className="text-xs text-slate-500">
-              IT · Mantenimiento · Créditos y Cobros · Mercadeo
-            </p>
-          </div>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">

@@ -29,8 +29,14 @@ interface Usuario {
   correo?: string | null;
   activo: boolean;
   idRol: number;
+  idArea?: number | null;
   fechaCreacion?: string;
   rol?: Rol;
+}
+
+interface AreaOpcion {
+  idArea: number;
+  nombre: string;
 }
 
 interface NuevoUsuario {
@@ -84,6 +90,12 @@ export default function UsuariosPage() {
 
   const [correoEditado, setCorreoEditado] =
     useState('');
+
+  const [areas, setAreas] =
+    useState<AreaOpcion[]>([]);
+
+  const [guardandoArea, setGuardandoArea] =
+    useState<number | null>(null);
 
   const cargarDatos = useCallback(
     async () => {
@@ -182,6 +194,17 @@ export default function UsuariosPage() {
           await respuestaUsuarios.json();
 
         setUsuarios(usuariosData);
+
+        const respuestaAreas = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/categorias/areas`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        ).catch(() => null);
+
+        if (respuestaAreas?.ok) {
+          const dataAreas: AreaOpcion[] =
+            await respuestaAreas.json();
+          setAreas(dataAreas);
+        }
       } catch {
         setError(
           'No fue posible conectar con el servidor.',
@@ -386,6 +409,79 @@ export default function UsuariosPage() {
       setError(
         'No fue posible conectar con el servidor.',
       );
+    }
+  }
+
+  /*
+   * Área del usuario: define qué soluciones
+   * "solo del área" puede ver.
+   */
+  async function cambiarArea(
+    usuario: Usuario,
+    valor: string,
+  ) {
+    const token =
+      localStorage.getItem('access_token');
+
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setMensaje('');
+    setError('');
+    setGuardandoArea(usuario.id);
+
+    try {
+      const idArea = valor ? Number(valor) : null;
+
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/usuarios/${usuario.id}/area`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ idArea }),
+        },
+      );
+
+      if (!respuesta.ok) {
+        const dataError = await respuesta
+          .json()
+          .catch(() => null);
+
+        setError(
+          dataError?.message ??
+            'No fue posible actualizar el área.',
+        );
+        return;
+      }
+
+      setUsuarios((lista) =>
+        lista.map((u) =>
+          u.id === usuario.id
+            ? { ...u, idArea }
+            : u,
+        ),
+      );
+
+      const nombre = areas.find(
+        (a) => a.idArea === idArea,
+      )?.nombre;
+
+      setMensaje(
+        nombre
+          ? `${usuario.usuario} ahora pertenece a ${nombre}.`
+          : `${usuario.usuario} ya no tiene área asignada.`,
+      );
+    } catch {
+      setError(
+        'No fue posible conectar con el servidor.',
+      );
+    } finally {
+      setGuardandoArea(null);
     }
   }
 
@@ -775,7 +871,7 @@ export default function UsuariosPage() {
             ) : (
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px]">
+                  <table className="w-full min-w-[860px]">
                     <thead className="border-b border-slate-200 bg-slate-50">
                       <tr>
                         <th className="whitespace-nowrap px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
@@ -792,6 +888,10 @@ export default function UsuariosPage() {
 
                         <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
                           Rol
+                        </th>
+
+                        <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                          Área
                         </th>
 
                         <th className="px-5 py-4 text-left text-sm font-semibold text-[#1F4697]">
@@ -909,6 +1009,28 @@ export default function UsuariosPage() {
                                 {nombreRol(
                                   usuario,
                                 )}
+                              </td>
+
+                              <td className="px-5 py-4">
+                                <select
+                                  aria-label={`Área de ${usuario.usuario}`}
+                                  value={usuario.idArea ?? ''}
+                                  disabled={guardandoArea === usuario.id}
+                                  onChange={(e) =>
+                                    cambiarArea(
+                                      usuario,
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-[#1F4697] disabled:opacity-50"
+                                >
+                                  <option value="">Sin área</option>
+                                  {areas.map((a) => (
+                                    <option key={a.idArea} value={a.idArea}>
+                                      {a.nombre}
+                                    </option>
+                                  ))}
+                                </select>
                               </td>
 
                               <td className="px-5 py-4">

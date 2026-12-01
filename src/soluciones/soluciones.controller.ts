@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -36,6 +37,11 @@ import { JwtAuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ROLES_AGENTE, esAgente } from '../common/roles.constants';
+
+const lectorDe = (request: any) => ({
+  id: Number(request.user.sub),
+  rol: (request.user.rol as string | null) ?? null,
+});
 
 const numero = (v?: string) => (v && Number(v) > 0 ? Number(v) : undefined);
 
@@ -84,6 +90,7 @@ export class SolucionesController {
       idCategoria: numero(idCategoria),
       q,
       incluirInactivas: todas === 'true' && esAgente(request.user.rol),
+      lector: lectorDe(request),
     });
   }
 
@@ -121,16 +128,23 @@ export class SolucionesController {
     return this.solucionesService.reemplazarDocumento(idSolucion, dto, archivo);
   }
 
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  eliminar(
+    @Param('id', ParseIntPipe) idSolucion: number,
+    @Req() request: any,
+  ) {
+    return this.solucionesService.eliminar(idSolucion, lectorDe(request));
+  }
+
   @Get(':id/contenido')
   @UseGuards(JwtAuthGuard)
   contenido(
     @Param('id', ParseIntPipe) idSolucion: number,
     @Req() request: any,
   ) {
-    return this.solucionesService.contenido(
-      idSolucion,
-      !esAgente(request.user.rol),
-    );
+    return this.solucionesService.contenido(idSolucion, lectorDe(request));
   }
 
   @Get(':id/archivo')
@@ -142,7 +156,7 @@ export class SolucionesController {
   ) {
     const datos = await this.solucionesService.archivo(
       idSolucion,
-      !esAgente(request.user.rol),
+      lectorDe(request),
     );
     return enviarArchivo(datos, response);
   }
@@ -191,7 +205,7 @@ export class SolucionesPublicoController {
 
   @Get(':id/contenido')
   contenido(@Param('id', ParseIntPipe) idSolucion: number) {
-    return this.solucionesService.contenido(idSolucion, true);
+    return this.solucionesService.contenido(idSolucion, null);
   }
 
   @Get(':id/archivo')
@@ -199,7 +213,7 @@ export class SolucionesPublicoController {
     @Param('id', ParseIntPipe) idSolucion: number,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const datos = await this.solucionesService.archivo(idSolucion, true);
+    const datos = await this.solucionesService.archivo(idSolucion, null);
     return enviarArchivo(datos, response);
   }
 }

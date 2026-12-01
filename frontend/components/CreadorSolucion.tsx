@@ -1,5 +1,6 @@
 'use client';
 
+import SelectorAlcance from './SelectorAlcance';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
@@ -302,10 +303,10 @@ export default function CreadorSolucion({
           <label htmlFor="descDoc" className="mb-1.5 block text-sm font-semibold text-slate-700">Resumen</label>
           <input id="descDoc" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={300} placeholder="¿Qué problema resuelve?" className={campo} />
         </div>
-        <label className="flex items-center gap-2 self-end rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
-          <input type="checkbox" checked={publica} onChange={(e) => setPublica(e.target.checked)} className="h-4 w-4 accent-[#1F4697]" />
-          Visible en el portal público
-        </label>
+        <div className="lg:col-span-4">
+          <p className="mb-1.5 text-sm font-semibold text-slate-700">¿Con quién se comparte?</p>
+          <SelectorAlcance publica={publica} onChange={setPublica} nombreArea={area?.nombre} compacto />
+        </div>
       </div>
 
       {htmlInicial === null ? (

@@ -22,6 +22,7 @@ import TarjetaSolucion, {
 import type { NodoArea } from '../../components/SelectorCategoria';
 
 import CreadorSolucion from '../../components/CreadorSolucion';
+import SelectorAlcance from '../../components/SelectorAlcance';
 
 interface Perfil {
   sub: number;
@@ -248,6 +249,49 @@ export default function SolucionesPage() {
     }
   }
 
+  /* Administrador, supervisor o autor pueden eliminar. */
+  function puedeEliminar(s: Solucion) {
+    if (!perfil) return false;
+    return [6, 7].includes(Number(perfil.idRol)) || s.usuario?.id === Number(perfil.sub);
+  }
+
+  async function eliminar(s: Solucion) {
+    const confirmado = window.confirm(
+      `¿Eliminar definitivamente “${s.titulo}”?\n\nSe borrará el documento del servidor y no se podrá recuperar. Si solo quiere ocultarla, use “Archivar”.`,
+    );
+    if (!confirmado) return;
+
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    setProcesando(s.idSolucion);
+    setError('');
+    setMensaje('');
+
+    try {
+      const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/soluciones/${s.idSolucion}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!r.ok) {
+        const data = await r.json().catch(() => null);
+        setError(data?.message ?? 'No fue posible eliminar la solución.');
+        return;
+      }
+
+      if (editor !== null && editor !== 'nuevo' && editor.idSolucion === s.idSolucion) {
+        setEditor(null);
+      }
+      setMensaje('La solución se eliminó.');
+      await cargarSoluciones(verArchivadas);
+    } catch {
+      setError('No fue posible conectar con el servidor.');
+    } finally {
+      setProcesando(null);
+    }
+  }
+
   if (cargando) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
@@ -390,13 +434,14 @@ export default function SolucionesPage() {
                 <textarea id="descripcionSol" rows={4} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={3000} placeholder="¿Qué problema resuelve y cuándo usarla?" className={`${claseCampo} resize-none`} />
               </div>
 
-              <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm">
-                <input type="checkbox" checked={publica} onChange={(e) => setPublica(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#1F4697]" />
-                <span>
-                  <span className="font-semibold text-slate-800">Visible en el portal público</span>
-                  <span className="block text-xs text-slate-500">Cualquier persona podrá verla desde “Nuevo ticket de soporte”. Desmárquelo para documentos solo del equipo.</span>
-                </span>
-              </label>
+              <div>
+                <p className="mb-1.5 text-sm font-semibold text-slate-700">¿Con quién se comparte?</p>
+                <SelectorAlcance
+                  publica={publica}
+                  onChange={setPublica}
+                  nombreArea={arbol.find((a) => a.idArea === Number(idAreaForm))?.nombre}
+                />
+              </div>
             </div>
 
             <div className="flex flex-col">
@@ -530,10 +575,18 @@ export default function SolucionesPage() {
                       <button
                         type="button"
                         disabled={procesando === s.idSolucion}
-                        onClick={() => actualizar(s, { publica: !s.publica }, s.publica ? 'La solución ahora es solo interna.' : 'La solución ahora es visible en el portal.')}
+                        onClick={() =>
+                          actualizar(
+                            s,
+                            { publica: !s.publica },
+                            s.publica
+                              ? `La solución ahora solo la ve el área ${s.area?.nombre ?? ''}.`.replace(' .', '.')
+                              : 'La solución ahora se comparte con todos.',
+                          )
+                        }
                         className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                       >
-                        {s.publica ? 'Hacer interna' : 'Publicar en portal'}
+                        {s.publica ? `Solo ${s.area?.nombre ?? 'el área'}` : 'Compartir con todos'}
                       </button>
                       <button
                         type="button"
@@ -543,6 +596,16 @@ export default function SolucionesPage() {
                       >
                         {s.activo === false ? 'Restaurar' : 'Archivar'}
                       </button>
+                      {puedeEliminar(s) && (
+                        <button
+                          type="button"
+                          disabled={procesando === s.idSolucion}
+                          onClick={() => eliminar(s)}
+                          className="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                        >
+                          Eliminar
+                        </button>
+                      )}
                     </>
                   ) : undefined
                 }

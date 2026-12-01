@@ -137,7 +137,7 @@ export default function TarjetaSolucion({
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">Archivada</span>
             )}
             {solucion.publica === false && solucion.activo !== false && (
-              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">Solo interna</span>
+              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">Solo {solucion.area?.nombre ?? 'el área'}</span>
             )}
           </div>
           <p className="mt-0.5 text-xs text-[#1F4697]">{rutaSolucion(solucion)}</p>

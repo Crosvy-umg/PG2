@@ -12,6 +12,8 @@ import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
+import { UpdateUserAreaDto } from './dto/update-user-area.dto';
+import { Area } from '../areas/entities/area.entity';
 import { IDS_ROLES_AGENTE } from '../common/roles.constants';
 
 @Injectable()
@@ -113,12 +115,42 @@ export class UsersService {
         correo: true,
         activo: true,
         idRol: true,
+        idArea: true,
         fechaCreacion: true,
       },
       order: {
         usuario: 'ASC',
       },
     });
+  }
+
+  /*
+   * Asigna (o quita con null) el área del usuario.
+   */
+  async actualizarArea(idUsuario: number, dto: UpdateUserAreaDto) {
+    const usuario = await this.userRepository.findOne({
+      where: { id: idUsuario },
+    });
+
+    if (!usuario) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    const idArea = dto.idArea ?? null;
+
+    if (idArea) {
+      const existe = await this.userRepository.manager.count(Area, {
+        where: { idArea },
+      });
+
+      if (!existe) {
+        throw new NotFoundException('El área seleccionada no existe');
+      }
+    }
+
+    await this.userRepository.update(idUsuario, { idArea });
+
+    return { id: idUsuario, idArea };
   }
 
   /*

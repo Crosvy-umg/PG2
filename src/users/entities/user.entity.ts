@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 
 import { Role } from '../../roles/entities/role.entity';
+import { Area } from '../../areas/entities/area.entity';
 
 @Entity('usuarios')
 export class User {
@@ -49,6 +50,17 @@ contrasenia: string;
   })
   @JoinColumn({ name: 'idRol' })
   rol: Role | null;
+
+  /* Área a la que pertenece (soluciones visibles solo para su área). */
+  @Column({
+    type: 'int',
+    nullable: true,
+  })
+  idArea: number | null;
+
+  @ManyToOne(() => Area, { nullable: true })
+  @JoinColumn({ name: 'idArea' })
+  area: Area | null;
 
   @CreateDateColumn()
   fechaCreacion: Date;
