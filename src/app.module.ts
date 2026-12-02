@@ -1,3 +1,7 @@
+import { motorBaseDatos } from './common/dialecto-sql';
+
+/* Con DB_TYPE=mssql se usan las variables MSSQL_*; si no, las DB_* de MySQL. */
+const prefijoBd = () => (motorBaseDatos() === 'mssql' ? 'MSSQL_' : 'DB_');
 import { Module } from '@nestjs/common';
 
 import {
@@ -41,32 +45,45 @@ import { SolucionesModule } from './soluciones/soluciones.module';
         configService:
           ConfigService,
       ) => ({
-        type: 'mysql',
+        /*
+         * DB_TYPE=mssql usa SQL Server (PORTAL_TICKETS);
+         * sin DB_TYPE sigue usando MySQL.
+         */
+        ...(motorBaseDatos() === 'mssql'
+          ? {
+              type: 'mssql' as const,
+              options: {
+                encrypt:
+                  configService.get<string>('MSSQL_ENCRYPT') === 'true',
+                trustServerCertificate: true,
+              },
+            }
+          : { type: 'mysql' as const }),
 
         host:
           configService.get<string>(
-            'DB_HOST',
+            `${prefijoBd()}HOST`,
           ),
 
         port: Number(
           configService.get<string>(
-            'DB_PORT',
+            `${prefijoBd()}PORT`,
           ),
         ),
 
         username:
           configService.get<string>(
-            'DB_USERNAME',
+            `${prefijoBd()}USERNAME`,
           ),
 
         password:
           configService.get<string>(
-            'DB_PASSWORD',
+            `${prefijoBd()}PASSWORD`,
           ),
 
         database:
           configService.get<string>(
-            'DB_DATABASE',
+            `${prefijoBd()}DATABASE`,
           ),
 
         autoLoadEntities: true,

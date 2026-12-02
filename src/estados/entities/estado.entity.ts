@@ -1,3 +1,4 @@
+import { TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   Entity,
@@ -10,7 +11,7 @@ export class Estado {
   idEstado: number;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 50,
     unique: true,
   })

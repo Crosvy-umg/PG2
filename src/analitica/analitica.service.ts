@@ -1,3 +1,4 @@
+import { minutosEntre } from '../common/dialecto-sql';
 import {
   BadRequestException,
   Injectable,
@@ -330,6 +331,7 @@ export class AnaliticaService {
           'total',
           'DESC',
         )
+        .addOrderBy('ticket.idCategoria', 'ASC')
         .getRawMany();
 
     const totalTickets =
@@ -406,12 +408,13 @@ export class AnaliticaService {
         'sinAsignar',
       )
       .addSelect(
-        'AVG(CASE WHEN ticket.fechaResolucion IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, ticket.fechaCreacion, ticket.fechaResolucion) ELSE NULL END)',
+        `AVG(CASE WHEN ticket.fechaResolucion IS NOT NULL THEN ${minutosEntre('ticket.fechaCreacion', 'ticket.fechaResolucion')} ELSE NULL END)`,
         'promedioResolucionMinutos',
       )
       .groupBy('ticket.idArea')
       .addGroupBy('area.nombre')
       .orderBy('total', 'DESC')
+      .addOrderBy('ticket.idArea', 'ASC')
       .getRawMany();
 
     const totalGeneral = filas.reduce((a, f) => a + Number(f.total || 0), 0);
@@ -642,6 +645,7 @@ export class AnaliticaService {
           'totalAsignados',
           'DESC',
         )
+        .addOrderBy('ticket.idTecnico', 'ASC')
         .getRawMany();
 
     return resultados.map(
@@ -914,11 +918,7 @@ export class AnaliticaService {
           `AVG(
             CASE
               WHEN ticket.fechaResolucion IS NOT NULL
-              THEN TIMESTAMPDIFF(
-                MINUTE,
-                ticket.fechaCreacion,
-                ticket.fechaResolucion
-              )
+              THEN ${minutosEntre('ticket.fechaCreacion', 'ticket.fechaResolucion')}
               ELSE NULL
             END
           )`,
@@ -928,11 +928,7 @@ export class AnaliticaService {
           `AVG(
             CASE
               WHEN ticket.fechaCierre IS NOT NULL
-              THEN TIMESTAMPDIFF(
-                MINUTE,
-                ticket.fechaCreacion,
-                ticket.fechaCierre
-              )
+              THEN ${minutosEntre('ticket.fechaCreacion', 'ticket.fechaCierre')}
               ELSE NULL
             END
           )`,
@@ -942,11 +938,7 @@ export class AnaliticaService {
           `MIN(
             CASE
               WHEN ticket.fechaResolucion IS NOT NULL
-              THEN TIMESTAMPDIFF(
-                MINUTE,
-                ticket.fechaCreacion,
-                ticket.fechaResolucion
-              )
+              THEN ${minutosEntre('ticket.fechaCreacion', 'ticket.fechaResolucion')}
               ELSE NULL
             END
           )`,
@@ -956,11 +948,7 @@ export class AnaliticaService {
           `MAX(
             CASE
               WHEN ticket.fechaResolucion IS NOT NULL
-              THEN TIMESTAMPDIFF(
-                MINUTE,
-                ticket.fechaCreacion,
-                ticket.fechaResolucion
-              )
+              THEN ${minutosEntre('ticket.fechaCreacion', 'ticket.fechaResolucion')}
               ELSE NULL
             END
           )`,
@@ -984,11 +972,7 @@ export class AnaliticaService {
           'titulo',
         )
         .addSelect(
-          `TIMESTAMPDIFF(
-            MINUTE,
-            ticket.fechaCreacion,
-            ticket.fechaResolucion
-          )`,
+          `${minutosEntre('ticket.fechaCreacion', 'ticket.fechaResolucion')}`,
           'tiempoResolucionMinutos',
         )
         .andWhere(
@@ -1029,11 +1013,7 @@ export class AnaliticaService {
           'titulo',
         )
         .addSelect(
-          `TIMESTAMPDIFF(
-            MINUTE,
-            ticket.fechaCreacion,
-            ticket.fechaResolucion
-          )`,
+          `${minutosEntre('ticket.fechaCreacion', 'ticket.fechaResolucion')}`,
           'tiempoResolucionMinutos',
         )
         .andWhere(

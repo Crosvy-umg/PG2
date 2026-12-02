@@ -1,3 +1,4 @@
+import { TEXTO_LARGO, TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   CreateDateColumn,
@@ -22,31 +23,31 @@ export class Ticket {
   idTicket: number;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 20,
     unique: true,
   })
   codigo: string;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 150,
   })
   titulo: string;
 
   @Column({
-    type: 'text',
+    ...TEXTO_LARGO,
   })
   descripcion: string;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 50,
   })
   impacto: string;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 50,
   })
   urgencia: string;
@@ -64,7 +65,7 @@ export class Ticket {
   fechaCierre: Date | null;
 
   @Column({
-    type: 'text',
+    ...TEXTO_LARGO,
     nullable: true,
   })
   resolucion: string | null;
@@ -93,7 +94,7 @@ export class Ticket {
    * ticket se crea desde el portal público.
    */
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 150,
     nullable: true,
   })
@@ -103,7 +104,7 @@ export class Ticket {
    * 'Plataforma' o 'Portal público'.
    */
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 20,
     default: 'Plataforma',
   })
@@ -114,7 +115,7 @@ export class Ticket {
    * consulte y confirme su ticket sin cuenta.
    */
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 64,
     nullable: true,
     unique: true,

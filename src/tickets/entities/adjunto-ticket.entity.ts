@@ -1,3 +1,4 @@
+import { TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   CreateDateColumn,
@@ -27,19 +28,19 @@ export class AdjuntoTicket {
   ticket: Ticket;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 255,
   })
   nombreOriginal: string;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 255,
   })
   nombreArchivo: string;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 150,
   })
   tipoMime: string;
@@ -50,7 +51,7 @@ export class AdjuntoTicket {
   tamano: number;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 500,
   })
   ruta: string;

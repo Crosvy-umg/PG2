@@ -1,3 +1,4 @@
+import { TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   CreateDateColumn,
@@ -22,7 +23,7 @@ export class User {
   usuario: string;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 150,
     nullable: true,
   })

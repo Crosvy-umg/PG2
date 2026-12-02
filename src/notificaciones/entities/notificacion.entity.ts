@@ -1,3 +1,4 @@
+import { TEXTO_LARGO, TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   CreateDateColumn,
@@ -50,18 +51,17 @@ export class Notificacion {
   ticket: Ticket | null;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 150,
   })
   titulo: string;
 
   @Column({
-    type: 'text',
+    ...TEXTO_LARGO,
   })
   mensaje: string;
 
   @Column({
-    type: 'boolean',
     default: false,
   })
   leida: boolean;

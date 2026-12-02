@@ -1,3 +1,4 @@
+import { TIPO_TEXTO } from '../../common/dialecto-sql';
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 /*
@@ -9,10 +10,10 @@ export class Area {
   @PrimaryGeneratedColumn()
   idArea: number;
 
-  @Column({ type: 'varchar', length: 100, unique: true })
+  @Column({ type: TIPO_TEXTO, length: 100, unique: true })
   nombre: string;
 
-  @Column({ type: 'varchar', length: 255, nullable: true })
+  @Column({ type: TIPO_TEXTO, length: 255, nullable: true })
   descripcion: string | null;
 
   @Column({ default: true })

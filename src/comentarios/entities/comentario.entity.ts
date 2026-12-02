@@ -1,3 +1,4 @@
+import { TEXTO_LARGO } from '../../common/dialecto-sql';
 import {
   Column,
   CreateDateColumn,
@@ -48,7 +49,7 @@ export class Comentario {
   usuario: User;
 
   @Column({
-    type: 'text',
+    ...TEXTO_LARGO,
   })
   mensaje: string;
 

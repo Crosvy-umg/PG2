@@ -1,3 +1,4 @@
+import { TEXTO_LARGO, TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   CreateDateColumn,
@@ -30,13 +31,13 @@ export class BitacoraTicket {
   usuario: User;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 100,
   })
   accion: string;
 
   @Column({
-    type: 'text',
+    ...TEXTO_LARGO,
     nullable: true,
   })
   detalle: string | null;

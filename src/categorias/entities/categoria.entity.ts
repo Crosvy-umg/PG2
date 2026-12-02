@@ -1,3 +1,4 @@
+import { TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   Entity,
@@ -34,13 +35,13 @@ export class Categoria {
   padre: Categoria | null;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 100,
   })
   nombre: string;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 255,
     nullable: true,
   })

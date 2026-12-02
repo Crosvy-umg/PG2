@@ -1,3 +1,4 @@
+import { TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   Entity,
@@ -10,7 +11,7 @@ export class Prioridad {
   idPrioridad: number;
 
   @Column({
-    type: 'varchar',
+    type: TIPO_TEXTO,
     length: 50,
     unique: true,
   })
@@ -23,7 +24,6 @@ export class Prioridad {
   nivel: number;
 
   @Column({
-    type: 'boolean',
     default: true,
   })
   activo: boolean;

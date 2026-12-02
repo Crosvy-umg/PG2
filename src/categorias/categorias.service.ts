@@ -109,6 +109,7 @@ export class CategoriasService {
         idArea: 'ASC',
         orden: 'ASC',
         nombre: 'ASC',
+        idCategoria: 'ASC',
       },
     });
   }
@@ -121,6 +122,7 @@ export class CategoriasService {
         idArea: 'ASC',
         orden: 'ASC',
         nombre: 'ASC',
+        idCategoria: 'ASC',
       },
     });
   }

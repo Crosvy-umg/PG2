@@ -1,3 +1,4 @@
+import { TEXTO_LARGO, TEXTO_MUY_LARGO, TIPO_TEXTO } from '../../common/dialecto-sql';
 import {
   Column,
   CreateDateColumn,
@@ -21,18 +22,18 @@ export class Solucion {
   @PrimaryGeneratedColumn()
   idSolucion: number;
 
-  @Column({ type: 'varchar', length: 150 })
+  @Column({ type: TIPO_TEXTO, length: 150 })
   titulo: string;
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ ...TEXTO_LARGO, nullable: true })
   descripcion: string | null;
 
   /* 'Archivo' (subido) o 'Editor' (creado en el sitio). */
-  @Column({ type: 'varchar', length: 20, default: 'Archivo' })
+  @Column({ type: TIPO_TEXTO, length: 20, default: 'Archivo' })
   origen: string;
 
   /* Contenido editable de los documentos creados en el sitio. */
-  @Column({ type: 'longtext', nullable: true, select: false })
+  @Column({ ...TEXTO_MUY_LARGO, nullable: true, select: false })
   contenidoHtml: string | null;
 
   @Column({ type: 'int' })
@@ -53,19 +54,19 @@ export class Solucion {
   @JoinColumn({ name: 'idCategoria' })
   categoria: Categoria | null;
 
-  @Column({ type: 'varchar', length: 255 })
+  @Column({ type: TIPO_TEXTO, length: 255 })
   nombreOriginal: string;
 
-  @Column({ type: 'varchar', length: 255, select: false })
+  @Column({ type: TIPO_TEXTO, length: 255, select: false })
   nombreArchivo: string;
 
-  @Column({ type: 'varchar', length: 150 })
+  @Column({ type: TIPO_TEXTO, length: 150 })
   tipoMime: string;
 
   @Column({ type: 'int' })
   tamano: number;
 
-  @Column({ type: 'varchar', length: 500, select: false })
+  @Column({ type: TIPO_TEXTO, length: 500, select: false })
   ruta: string;
 
   /* Visible en el portal público sin iniciar sesión. */
