@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import SolucionesSugeridas from '../../../components/SolucionesSugeridas';
 
 interface TicketPublico {
   codigo: string;
@@ -234,15 +233,6 @@ function Seguimiento() {
         )}
       </div>
 
-      {[1, 2, 3, 4].includes(ticket.idEstado) && (
-        <SolucionesSugeridas
-          publico
-          idArea={ticket.idArea}
-          idCategoria={ticket.idCategoria}
-          titulo="Mientras atendemos su ticket"
-          subtitulo="Estos documentos podrían ayudarle a resolverlo de inmediato."
-        />
-      )}
 
       {ticket.resolucion && (
         <div className="rounded-xl border border-green-200 bg-green-50 p-6">

@@ -104,6 +104,12 @@ export default function UsuariosPage() {
   /* Cambio de contraseña */
   const [usuarioClave, setUsuarioClave] =
     useState<Usuario | null>(null);
+
+  /* Motivo por el que no se pudo eliminar (se muestra en una ventana). */
+  const [rechazoEliminar, setRechazoEliminar] = useState<{
+    usuario: Usuario;
+    mensaje: string;
+  } | null>(null);
   const [nuevaClave, setNuevaClave] = useState('');
   const [repetirClave, setRepetirClave] = useState('');
   const [verClave, setVerClave] = useState(false);
@@ -835,6 +841,65 @@ export default function UsuariosPage() {
     }
   }
 
+  async function eliminarUsuario(usuario: Usuario) {
+    setMensaje('');
+    setError('');
+
+    const confirmado = await confirmar({
+      titulo: '¿Eliminar usuario?',
+      mensaje: `Se eliminará definitivamente a ${usuario.usuario}. Solo es posible si no tiene tickets creados o asignados ni participación en el historial; en ese caso, desactívelo. Esta acción no se puede deshacer.`,
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    });
+    if (!confirmado) return;
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setCambiandoEstado(usuario.id);
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/usuarios/${usuario.id}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+
+      if (respuesta.status === 401) {
+        localStorage.removeItem('access_token');
+        router.replace('/');
+        return;
+      }
+
+      if (!respuesta.ok) {
+        const dataError = await respuesta.json().catch(() => null);
+        setRechazoEliminar({
+          usuario,
+          mensaje: Array.isArray(dataError?.message)
+            ? dataError.message.join(', ')
+            : dataError?.message ?? 'No fue posible eliminar el usuario.',
+        });
+        return;
+      }
+
+      setMensaje(`El usuario ${usuario.usuario} fue eliminado.`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      await cargarDatos();
+    } catch {
+      setRechazoEliminar({
+        usuario,
+        mensaje: 'No fue posible conectar con el servidor.',
+      });
+    } finally {
+      setCambiandoEstado(null);
+    }
+  }
+
   function nombreRol(
     usuario: Usuario,
   ) {
@@ -927,6 +992,44 @@ export default function UsuariosPage() {
             {errorNombre && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorNombre}</p>}
             <button type="submit" className="hidden" />
           </form>
+        </Dialogo>
+      )}
+
+      {rechazoEliminar && (
+        <Dialogo
+          titulo="No se puede eliminar el usuario"
+          onCerrar={() => setRechazoEliminar(null)}
+          pie={
+            <>
+              <button
+                type="button"
+                onClick={() => setRechazoEliminar(null)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cerrar
+              </button>
+              {rechazoEliminar.usuario.activo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const u = rechazoEliminar.usuario;
+                    setRechazoEliminar(null);
+                    cambiarEstadoUsuario(u);
+                  }}
+                  className="rounded-lg bg-[#EC2328] px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                >
+                  Desactivar usuario
+                </button>
+              )}
+            </>
+          }
+        >
+          <p className="text-sm leading-6 text-slate-600">{rechazoEliminar.mensaje}</p>
+          {!rechazoEliminar.usuario.activo && (
+            <p className="mt-2 text-sm text-slate-500">
+              El usuario ya está desactivado, así que no puede iniciar sesión.
+            </p>
+          )}
         </Dialogo>
       )}
 
@@ -1478,6 +1581,16 @@ export default function UsuariosPage() {
                                       : usuario.activo
                                         ? 'Desactivar'
                                         : 'Activar'}
+                                  </button>
+                                )}
+                                {!esCuentaActual && (
+                                  <button
+                                    type="button"
+                                    disabled={cambiandoEstado === usuario.id}
+                                    onClick={() => eliminarUsuario(usuario)}
+                                    className="rounded-lg border border-red-600 bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    Eliminar
                                   </button>
                                 )}
                                 </div>

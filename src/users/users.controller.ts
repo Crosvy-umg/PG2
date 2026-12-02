@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -133,5 +134,22 @@ export class UsersController {
       updateUserStatusDto,
       request.user.sub,
     );
+  }
+
+  /*
+   * Elimina un usuario solo si no tiene tickets creados ni asignados
+   * ni participación en el historial de ningún ticket.
+   */
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  eliminar(
+    @Param('id', ParseIntPipe)
+    idUsuario: number,
+
+    @Req()
+    request: any,
+  ) {
+    return this.usersService.eliminar(idUsuario, request.user.sub);
   }
 }

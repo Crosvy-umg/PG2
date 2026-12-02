@@ -370,4 +370,64 @@ export class UsersService {
         usuarioActualizado.fechaCreacion,
     };
   }
+
+  /*
+   * Elimina definitivamente un usuario.
+   *
+   * No se permite si creó o tiene asignado algún ticket, ni si aparece
+   * en comentarios, adjuntos, bitácora o soluciones (se perdería el
+   * historial); en esos casos se debe desactivar. Sus notificaciones
+   * personales se borran junto con él.
+   */
+  async eliminar(idUsuario: number, idActor: number) {
+    if (idUsuario === idActor) {
+      throw new BadRequestException('No puede eliminar su propio usuario.');
+    }
+
+    const usuario = await this.userRepository.findOne({ where: { id: idUsuario } });
+    if (!usuario) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    const manager = this.userRepository.manager;
+    const contar = async (tabla: string, condicion: string) => {
+      const fila = await manager
+        .createQueryBuilder()
+        .select('COUNT(*)', 'n')
+        .from(tabla, 'x')
+        .where(condicion, { id: idUsuario })
+        .getRawOne<{ n: number | string }>();
+      return Number(fila?.n ?? 0);
+    };
+
+    const tickets = await contar('tickets', 'x.idSolicitante = :id OR x.idTecnico = :id');
+    if (tickets > 0) {
+      throw new BadRequestException(
+        `No se puede eliminar: ${usuario.usuario} tiene ${tickets} ticket${tickets === 1 ? '' : 's'} creado${tickets === 1 ? '' : 's'} o asignado${tickets === 1 ? '' : 's'}. Desactívelo para impedir su acceso.`,
+      );
+    }
+
+    const historial =
+      (await contar('comentarios', 'x.idUsuario = :id')) +
+      (await contar('ticket_adjuntos', 'x.idUsuario = :id')) +
+      (await contar('bitacora_tickets', 'x.idUsuario = :id')) +
+      (await contar('soluciones', 'x.idUsuario = :id'));
+    if (historial > 0) {
+      throw new BadRequestException(
+        `No se puede eliminar: ${usuario.usuario} aparece en el historial de tickets o soluciones (comentarios, adjuntos o bitácora). Desactívelo para impedir su acceso.`,
+      );
+    }
+
+    await manager.transaction(async (tx) => {
+      await tx
+        .createQueryBuilder()
+        .delete()
+        .from('notificaciones')
+        .where('idUsuario = :id', { id: idUsuario })
+        .execute();
+      await tx.delete(User, { id: idUsuario });
+    });
+
+    return { eliminado: true, usuario: usuario.usuario };
+  }
 }

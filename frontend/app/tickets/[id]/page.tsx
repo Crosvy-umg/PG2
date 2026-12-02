@@ -22,7 +22,6 @@ import PanelClasificacion from '@/components/PanelClasificacion';
 
 import { rutaCategoria } from '@/lib/categoria';
 
-import SolucionesSugeridas from '@/components/SolucionesSugeridas';
 
 interface Perfil {
   sub: number;
@@ -1686,18 +1685,194 @@ export default function DetalleTicketPage() {
               </div>
             </div>
 
-            {/* SOLUCIONES RELACIONADAS */}
-            {[1, 2, 3, 4].includes(ticket.estado.idEstado) && (
-              <SolucionesSugeridas
-                idCategoria={ticket.categoria.idCategoria}
-                titulo={esTecnico ? 'Soluciones relacionadas' : 'Mientras atendemos su ticket'}
-                subtitulo={
-                  esTecnico
-                    ? 'Documentos de la base de conocimiento para esta categoría.'
-                    : 'Estos documentos podrían ayudarle a resolverlo de inmediato.'
-                }
-              />
-            )}
+            {/* COMENTARIOS */}
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-bold text-[#1F4697]">
+                    Seguimiento / Comentarios
+                  </h2>
+
+                  <p className="mt-1 text-sm text-[#61605E]">
+                    Registre observaciones,
+                    avances o información
+                    relacionada con la atención
+                    del incidente.
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-slate-50 px-4 py-2 text-center">
+                  <p className="text-xs text-slate-500">
+                    Comentarios
+                  </p>
+
+                  <p className="text-lg font-bold text-[#1F4697]">
+                    {comentarios.length}
+                  </p>
+                </div>
+              </div>
+
+              {/* NUEVO COMENTARIO */}
+              {ticket.estado.idEstado === 6 ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg text-slate-600">
+                      🔒
+                    </div>
+
+                    <div>
+                      <p className="font-semibold text-slate-800">
+                        Ticket cerrado
+                      </p>
+
+                      <p className="mt-1 text-sm leading-6 text-slate-600">
+                        El ticket se encuentra cerrado y
+                        ya no admite nuevos comentarios.
+                        Los comentarios registrados
+                        anteriormente permanecen
+                        disponibles para consulta.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <label
+                    htmlFor="comentario"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Agregar comentario
+                  </label>
+
+                  <textarea
+                    id="comentario"
+                    rows={4}
+                    value={nuevoComentario}
+                    onChange={(event) => {
+                      setNuevoComentario(
+                        event.target.value,
+                      );
+
+                      setMensajeComentario('');
+
+                      setMensajeComentarioExito(
+                        '',
+                      );
+                    }}
+                    placeholder="Escriba una actualización o seguimiento del ticket..."
+                    className="w-full resize-none rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                  />
+
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={
+                        crearComentario
+                      }
+                      disabled={
+                        enviandoComentario ||
+                        !nuevoComentario.trim()
+                      }
+                      className="rounded-lg bg-[#1F4697] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+                    >
+                      {enviandoComentario
+                        ? 'Enviando...'
+                        : 'Agregar comentario'}
+                    </button>
+                  </div>
+
+                  {mensajeComentarioExito && (
+                    <div className="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+                      {
+                        mensajeComentarioExito
+                      }
+                    </div>
+                  )}
+
+                  {mensajeComentario && (
+                    <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      {mensajeComentario}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* LISTADO */}
+              <div className="mt-6">
+                {comentarios.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 px-5 py-8 text-center">
+                    <p className="font-semibold text-slate-700">
+                      No hay comentarios todavía.
+                    </p>
+
+                    <p className="mt-1 text-sm text-slate-500">
+                      El seguimiento del ticket
+                      aparecerá en esta sección.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {comentarios.map(
+                      (comentario) => (
+                        <div
+                          key={
+                            comentario.idComentario
+                          }
+                          className="rounded-xl border border-slate-200 bg-white p-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-[#1F4697]">
+                                {comentario.usuario
+                                  ?.usuario
+                                  ?.charAt(0)
+                                  .toUpperCase() ??
+                                  'U'}
+                              </div>
+
+                              <div>
+                                <p className="font-semibold text-slate-900">
+                                  {comentario
+                                    .usuario
+                                    ?.usuario ??
+                                    `Usuario ${comentario.idUsuario}`}
+                                </p>
+
+                                {comentario
+                                  .usuario
+                                  ?.rol
+                                  ?.nombre && (
+                                  <p className="text-xs text-slate-500">
+                                    {
+                                      comentario
+                                        .usuario
+                                        .rol
+                                        .nombre
+                                    }
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <p className="text-xs text-slate-400">
+                              {formatearFecha(
+                                comentario.fechaCreacion,
+                              )}
+                            </p>
+                          </div>
+
+                          <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                            {
+                              comentario.mensaje
+                            }
+                          </p>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
 
             {/* ARCHIVOS ADJUNTOS */}
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -1995,6 +2170,7 @@ export default function DetalleTicketPage() {
               </div>
             )}
 
+
             {/* BITÁCORA */}
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5">
@@ -2055,195 +2231,6 @@ export default function DetalleTicketPage() {
                   )}
                 </div>
               )}
-            </div>
-
-            {/* COMENTARIOS */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-bold text-[#1F4697]">
-                    Seguimiento / Comentarios
-                  </h2>
-
-                  <p className="mt-1 text-sm text-[#61605E]">
-                    Registre observaciones,
-                    avances o información
-                    relacionada con la atención
-                    del incidente.
-                  </p>
-                </div>
-
-                <div className="rounded-lg bg-slate-50 px-4 py-2 text-center">
-                  <p className="text-xs text-slate-500">
-                    Comentarios
-                  </p>
-
-                  <p className="text-lg font-bold text-[#1F4697]">
-                    {comentarios.length}
-                  </p>
-                </div>
-              </div>
-
-              {/* NUEVO COMENTARIO */}
-              {ticket.estado.idEstado === 6 ? (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg text-slate-600">
-                      🔒
-                    </div>
-
-                    <div>
-                      <p className="font-semibold text-slate-800">
-                        Ticket cerrado
-                      </p>
-
-                      <p className="mt-1 text-sm leading-6 text-slate-600">
-                        El ticket se encuentra cerrado y
-                        ya no admite nuevos comentarios.
-                        Los comentarios registrados
-                        anteriormente permanecen
-                        disponibles para consulta.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <label
-                    htmlFor="comentario"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Agregar comentario
-                  </label>
-
-                  <textarea
-                    id="comentario"
-                    rows={4}
-                    value={nuevoComentario}
-                    onChange={(event) => {
-                      setNuevoComentario(
-                        event.target.value,
-                      );
-
-                      setMensajeComentario('');
-
-                      setMensajeComentarioExito(
-                        '',
-                      );
-                    }}
-                    placeholder="Escriba una actualización o seguimiento del ticket..."
-                    className="w-full resize-none rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
-                  />
-
-                  <div className="mt-3 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={
-                        crearComentario
-                      }
-                      disabled={
-                        enviandoComentario ||
-                        !nuevoComentario.trim()
-                      }
-                      className="rounded-lg bg-[#1F4697] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
-                    >
-                      {enviandoComentario
-                        ? 'Enviando...'
-                        : 'Agregar comentario'}
-                    </button>
-                  </div>
-
-                  {mensajeComentarioExito && (
-                    <div className="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
-                      {
-                        mensajeComentarioExito
-                      }
-                    </div>
-                  )}
-
-                  {mensajeComentario && (
-                    <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                      {mensajeComentario}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* LISTADO */}
-              <div className="mt-6">
-                {comentarios.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-300 px-5 py-8 text-center">
-                    <p className="font-semibold text-slate-700">
-                      No hay comentarios todavía.
-                    </p>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                      El seguimiento del ticket
-                      aparecerá en esta sección.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {comentarios.map(
-                      (comentario) => (
-                        <div
-                          key={
-                            comentario.idComentario
-                          }
-                          className="rounded-xl border border-slate-200 bg-white p-4"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-[#1F4697]">
-                                {comentario.usuario
-                                  ?.usuario
-                                  ?.charAt(0)
-                                  .toUpperCase() ??
-                                  'U'}
-                              </div>
-
-                              <div>
-                                <p className="font-semibold text-slate-900">
-                                  {comentario
-                                    .usuario
-                                    ?.usuario ??
-                                    `Usuario ${comentario.idUsuario}`}
-                                </p>
-
-                                {comentario
-                                  .usuario
-                                  ?.rol
-                                  ?.nombre && (
-                                  <p className="text-xs text-slate-500">
-                                    {
-                                      comentario
-                                        .usuario
-                                        .rol
-                                        .nombre
-                                    }
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-
-                            <p className="text-xs text-slate-400">
-                              {formatearFecha(
-                                comentario.fechaCreacion,
-                              )}
-                            </p>
-                          </div>
-
-                          <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                            {
-                              comentario.mensaje
-                            }
-                          </p>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                )}
-              </div>
             </div>
           </div>
 
