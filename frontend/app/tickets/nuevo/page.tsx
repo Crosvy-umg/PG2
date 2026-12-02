@@ -16,7 +16,6 @@ import SelectorCategoria, {
   NodoArea,
 } from '../../../components/SelectorCategoria';
 
-import SolucionesSugeridas from '../../../components/SolucionesSugeridas';
 
 interface Perfil {
   sub: number;
@@ -54,9 +53,6 @@ export default function NuevoTicketPage() {
 
   const [claveSelector, setClaveSelector] =
     useState(0);
-
-  const [idAreaElegida, setIdAreaElegida] =
-    useState<number | null>(null);
 
   const [titulo, setTitulo] =
     useState('');
@@ -642,18 +638,8 @@ export default function NuevoTicketPage() {
                     id ? String(id) : '',
                   )
                 }
-                onAreaChange={setIdAreaElegida}
               />
 
-              <SolucionesSugeridas
-                idArea={idAreaElegida}
-                idCategoria={
-                  idCategoria
-                    ? Number(idCategoria)
-                    : null
-                }
-                titulo="Antes de crear el ticket, revise estas soluciones"
-              />
 
               <div className="grid gap-5 md:grid-cols-2">
 

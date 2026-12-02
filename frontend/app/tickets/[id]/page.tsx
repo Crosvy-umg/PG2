@@ -1986,7 +1986,9 @@ export default function DetalleTicketPage() {
                     <p className="mt-4 text-sm leading-6 text-slate-600">
                       El ticket se encuentra
                       pendiente de confirmación por
-                      parte del solicitante.
+                      parte del solicitante. Si no
+                      responde en 2 días, se cerrará
+                      automáticamente.
                     </p>
                   )}
                 </div>
@@ -2669,7 +2671,7 @@ export default function DetalleTicketPage() {
                     ? 'El ticket se encuentra cerrado y ya no puede cambiar de estado.'
                     : ticket.estado
                           .idEstado === 5
-                      ? 'El ticket se encuentra Resuelto y está pendiente de confirmación por parte del solicitante.'
+                      ? 'El ticket se encuentra Resuelto y está pendiente de confirmación por parte del solicitante. Si no responde en 2 días, se cerrará automáticamente.'
                       : 'No hay cambios de estado disponibles.'}
                 </p>
               ) : esSolicitante &&

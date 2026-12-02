@@ -334,7 +334,7 @@ export class TicketsNotificadorService {
           html: this.plantilla({
             titulo: `Ticket ${ticket.codigo} resuelto`,
             introduccion:
-              'El ticket fue marcado como resuelto. Si todo está correcto, confirme la solución para cerrarlo; si el problema continúa, puede reabrirlo desde el enlace.',
+              'El ticket fue marcado como resuelto. Si todo está correcto, confirme la solución para cerrarlo; si el problema continúa, puede reabrirlo desde el enlace. Si no responde en 2 días, el ticket se cerrará automáticamente.',
             ticket,
             filas: [['Solución', ticket.resolucion]],
             enlace: d.enlace,

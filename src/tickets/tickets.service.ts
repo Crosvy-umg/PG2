@@ -7,7 +7,7 @@ import {
 
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { In, IsNull, Repository } from 'typeorm';
+import { In, IsNull, LessThanOrEqual, Repository } from 'typeorm';
 
 import { randomBytes } from 'crypto';
 
@@ -46,6 +46,7 @@ import {
 } from './tickets-notificador.service';
 
 import {
+  DIAS_CIERRE_AUTOMATICO,
   ESTADO,
   ESTADOS_ABIERTOS,
   IDS_ROLES_AGENTE,
@@ -627,7 +628,7 @@ export class TicketsService {
         ticket.idSolicitante,
         idUsuario,
         'Solución pendiente de confirmación',
-        `El ticket ${ticket.codigo}: ${ticket.titulo} fue marcado como Resuelto. Revise la solución para confirmarla o reabrir el ticket.`,
+        `El ticket ${ticket.codigo}: ${ticket.titulo} fue marcado como Resuelto. Revise la solución para confirmarla o reabrir el ticket. Si no responde en ${DIAS_CIERRE_AUTOMATICO} días, se cerrará automáticamente.`,
         idTicket,
       );
 
@@ -756,6 +757,65 @@ export class TicketsService {
     );
 
     await this.notificador.ticketReabierto(ticket.idTicket, idActor, motivo);
+  }
+
+  /*
+   * Cierra los tickets que llevan DIAS_CIERRE_AUTOMATICO días en
+   * Resuelto sin que el solicitante confirme ni reabra.
+   * Devuelve cuántos se cerraron.
+   */
+  async cerrarResueltosVencidos(): Promise<number> {
+    const limite = new Date(
+      Date.now() - DIAS_CIERRE_AUTOMATICO * 24 * 60 * 60 * 1000,
+    );
+
+    const vencidos = await this.ticketRepository.find({
+      where: {
+        idEstado: ESTADO.RESUELTO,
+        fechaResolucion: LessThanOrEqual(limite),
+      },
+      order: { idTicket: 'ASC' },
+    });
+
+    let cerrados = 0;
+
+    for (const ticket of vencidos) {
+      /* Solo si sigue en Resuelto (evita cerrar uno reabierto en el momento). */
+      const resultado = await this.ticketRepository.update(
+        { idTicket: ticket.idTicket, idEstado: ESTADO.RESUELTO },
+        { idEstado: ESTADO.CERRADO, fechaCierre: new Date() },
+      );
+
+      if (!resultado.affected) continue;
+      cerrados++;
+
+      await this.bitacoraService.registrar(
+        ticket.idTicket,
+        null,
+        'Cierre automático',
+        `El ticket se cerró automáticamente porque el solicitante no confirmó ni reabrió la solución en ${DIAS_CIERRE_AUTOMATICO} días.`,
+      );
+
+      await this.notificarInterno(
+        ticket.idSolicitante,
+        null,
+        'Ticket cerrado automáticamente',
+        `El ticket ${ticket.codigo}: ${ticket.titulo} se cerró automáticamente después de ${DIAS_CIERRE_AUTOMATICO} días en estado Resuelto.`,
+        ticket.idTicket,
+      );
+
+      await this.notificarInterno(
+        ticket.idTecnico,
+        null,
+        'Ticket cerrado automáticamente',
+        `El ticket ${ticket.codigo} se cerró automáticamente: el solicitante no respondió en ${DIAS_CIERRE_AUTOMATICO} días.`,
+        ticket.idTicket,
+      );
+
+      await this.notificador.ticketCerrado(ticket.idTicket, null);
+    }
+
+    return cerrados;
   }
 
   private async cerrarPorSolicitante(

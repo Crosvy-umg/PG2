@@ -1,6 +1,6 @@
 'use client';
 
-import { useConfirmacion } from '@/components/DialogoConfirmacion';
+import { Dialogo, useConfirmacion } from '@/components/DialogoConfirmacion';
 import {
   FormEvent,
   useCallback,
@@ -61,6 +61,12 @@ export default function PrioridadesPage() {
     prioridadProcesando,
     setPrioridadProcesando,
   ] = useState<number | null>(null);
+
+  const [prioridadEditando, setPrioridadEditando] =
+    useState<Prioridad | null>(null);
+  const [nombreEditado, setNombreEditado] = useState('');
+  const [errorEdicion, setErrorEdicion] = useState('');
+  const [guardandoNombre, setGuardandoNombre] = useState(false);
 
   function obtenerMensajeError(
     data: unknown,
@@ -466,6 +472,105 @@ export default function PrioridadesPage() {
     }
   }
 
+  function abrirEdicion(prioridad: Prioridad) {
+    setMensaje('');
+    setError('');
+    setErrorEdicion('');
+    setNombreEditado(prioridad.nombre);
+    setPrioridadEditando(prioridad);
+  }
+
+  async function guardarNombre() {
+    if (!prioridadEditando) return;
+
+    const nombreLimpio = nombreEditado.trim();
+    if (!nombreLimpio) {
+      setErrorEdicion('Ingrese el nombre de la prioridad.');
+      return;
+    }
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setGuardandoNombre(true);
+    setErrorEdicion('');
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/prioridades/${prioridadEditando.idPrioridad}/nombre`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ nombre: nombreLimpio }),
+        },
+      );
+      const data = await respuesta.json().catch(() => null);
+
+      if (!respuesta.ok) {
+        setErrorEdicion(obtenerMensajeError(data, 'No fue posible cambiar el nombre.'));
+        return;
+      }
+
+      setMensaje(`La prioridad ${prioridadEditando.nombre} ahora se llama ${nombreLimpio}.`);
+      setPrioridadEditando(null);
+      await cargarPrioridades(token);
+    } catch {
+      setErrorEdicion('No fue posible conectar con el servidor.');
+    } finally {
+      setGuardandoNombre(false);
+    }
+  }
+
+  async function eliminarPrioridad(prioridad: Prioridad) {
+    setMensaje('');
+    setError('');
+
+    const confirmado = await confirmar({
+      titulo: '¿Eliminar la prioridad?',
+      mensaje: `Se eliminará la prioridad ${prioridad.nombre}. Solo es posible si ningún ticket la usa; si está en uso, desactívela.`,
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    });
+    if (!confirmado) return;
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setPrioridadProcesando(prioridad.idPrioridad);
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/prioridades/${prioridad.idPrioridad}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      const data = await respuesta.json().catch(() => null);
+
+      if (!respuesta.ok) {
+        setError(obtenerMensajeError(data, 'No fue posible eliminar la prioridad.'));
+        return;
+      }
+
+      setMensaje(`La prioridad ${prioridad.nombre} fue eliminada.`);
+      await cargarPrioridades(token);
+    } catch {
+      setError('No fue posible conectar con el servidor.');
+    } finally {
+      setPrioridadProcesando(null);
+    }
+  }
+
   if (
     cargando ||
     !perfil
@@ -501,6 +606,61 @@ export default function PrioridadesPage() {
   return (
     <AppShell perfil={perfil}>
       {dialogoConfirmacion}
+
+      {prioridadEditando && (
+        <Dialogo
+          titulo="Cambiar nombre de la prioridad"
+          onCerrar={() => !guardandoNombre && setPrioridadEditando(null)}
+          pie={
+            <>
+              <button
+                type="button"
+                onClick={() => setPrioridadEditando(null)}
+                disabled={guardandoNombre}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={guardarNombre}
+                disabled={guardandoNombre}
+                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+              >
+                {guardandoNombre ? 'Guardando…' : 'Guardar'}
+              </button>
+            </>
+          }
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarNombre();
+            }}
+            className="space-y-3"
+          >
+            <p className="text-sm text-slate-600">
+              Los tickets que ya tienen esta prioridad mostrarán el nombre nuevo.
+            </p>
+            <div>
+              <label htmlFor="nombrePrioridadEditado" className="mb-1 block text-sm font-semibold text-slate-700">
+                Nombre
+              </label>
+              <input
+                id="nombrePrioridadEditado"
+                autoFocus
+                autoComplete="off"
+                value={nombreEditado}
+                onChange={(e) => setNombreEditado(e.target.value)}
+                maxLength={50}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+            {errorEdicion && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorEdicion}</p>}
+            <button type="submit" className="hidden" />
+          </form>
+        </Dialogo>
+      )}
       <section className="mx-auto w-full max-w-6xl px-6 py-8 lg:px-8">
         <div className="mb-6">
           <p className="text-sm font-semibold text-red-600">
@@ -697,26 +857,26 @@ export default function PrioridadesPage() {
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-              <table className="w-full min-w-[640px] table-fixed">
+              <table className="w-full min-w-[760px] table-fixed">
                 <thead className="border-b border-slate-200 bg-slate-50">
                   <tr>
                     <th className="w-[10%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
                       ID
                     </th>
 
-                    <th className="w-[30%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[26%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
                       Prioridad
                     </th>
 
-                    <th className="w-[20%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[14%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
                       Nivel
                     </th>
 
-                    <th className="w-[20%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[14%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
                       Estado
                     </th>
 
-                    <th className="w-[20%] px-4 py-4 text-center text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[36%] px-4 py-4 text-center text-sm font-semibold text-[#1F4697]">
                       Acciones
                     </th>
                   </tr>
@@ -782,6 +942,15 @@ export default function PrioridadesPage() {
                           </td>
 
                           <td className="px-4 py-4 text-center">
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              disabled={prioridadProcesando === prioridad.idPrioridad}
+                              onClick={() => abrirEdicion(prioridad)}
+                              className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#1F4697] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Renombrar
+                            </button>
                             <button
                               type="button"
                               disabled={
@@ -806,6 +975,15 @@ export default function PrioridadesPage() {
                                   ? 'Desactivar'
                                   : 'Activar'}
                             </button>
+                            <button
+                              type="button"
+                              disabled={prioridadProcesando === prioridad.idPrioridad}
+                              onClick={() => eliminarPrioridad(prioridad)}
+                              className="rounded-lg border border-red-600 bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Eliminar
+                            </button>
+                            </div>
                           </td>
                         </tr>
                       ),

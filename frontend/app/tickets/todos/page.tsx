@@ -13,6 +13,8 @@ import AppShell from '../../../components/AppShell';
 
 import { rutaCategoria } from '../../../lib/categoria';
 
+const POR_PAGINA = 10;
+
 interface Perfil {
   sub: number;
   usuario: string;
@@ -100,6 +102,8 @@ export default function TodosTicketsPage() {
     filtroPrioridad,
     setFiltroPrioridad,
   ] = useState('');
+
+  const [pagina, setPagina] = useState(1);
 
   const cargarDatos = useCallback(
     async () => {
@@ -356,6 +360,19 @@ export default function TodosTicketsPage() {
     ],
   );
 
+  /* Al cambiar un filtro se vuelve a la primera página. */
+  useEffect(() => {
+    setPagina(1);
+  }, [busqueda, filtroEstado, filtroTecnico, filtroPrioridad]);
+
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(ticketsFiltrados.length / POR_PAGINA),
+  );
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const desde = (paginaActual - 1) * POR_PAGINA;
+  const ticketsPagina = ticketsFiltrados.slice(desde, desde + POR_PAGINA);
+
   function limpiarFiltros() {
     setBusqueda('');
     setFiltroEstado('');
@@ -363,13 +380,12 @@ export default function TodosTicketsPage() {
     setFiltroPrioridad('');
   }
 
-  function formatearFecha(
-    fecha: string,
-  ) {
-    return new Date(
-      fecha,
-    ).toLocaleString(
-      'es-GT',
+  function formatearFechaCorta(fecha: string) {
+    const d = new Date(fecha);
+    return (
+      d.toLocaleDateString('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+      ' ' +
+      d.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })
     );
   }
 
@@ -595,15 +611,24 @@ export default function TodosTicketsPage() {
             </h2>
 
             <p className="mt-1 text-sm text-[#61605E]">
-              Mostrando{' '}
-              <strong>
-                {ticketsFiltrados.length}
-              </strong>{' '}
-              de{' '}
-              <strong>
-                {tickets.length}
-              </strong>{' '}
-              tickets
+              {ticketsFiltrados.length === 0 ? (
+                <>
+                  Mostrando <strong>0</strong> de{' '}
+                  <strong>{tickets.length}</strong> tickets
+                </>
+              ) : (
+                <>
+                  Mostrando{' '}
+                  <strong>
+                    {desde + 1}–{desde + ticketsPagina.length}
+                  </strong>{' '}
+                  de <strong>{ticketsFiltrados.length}</strong>
+                  {ticketsFiltrados.length !== tickets.length && (
+                    <> (filtrados de {tickets.length})</>
+                  )}{' '}
+                  tickets
+                </>
+              )}
             </p>
           </div>
 
@@ -631,136 +656,218 @@ export default function TodosTicketsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px]">
+          <>
+            {/* Pantallas anchas: tabla ajustada al ancho disponible */}
+            <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:block">
+              <table className="w-full table-fixed text-sm">
+                <colgroup>
+                  <col className="w-[9%]" />
+                  <col className="w-[22%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[8%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[8%]" />
+                  <col className="w-[6%]" />
+                </colgroup>
                 <thead className="border-b border-slate-200 bg-slate-50">
-                  <tr>
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Código
-                    </th>
-
-                    <th className="px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Título
-                    </th>
-
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Solicitante
-                    </th>
-
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Categoría
-                    </th>
-
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Técnico
-                    </th>
-
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Prioridad
-                    </th>
-
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Estado
-                    </th>
-
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Fecha
-                    </th>
-
-                    <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
-                      Acciones
+                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-[#1F4697]">
+                    <th className="px-3 py-3">Código</th>
+                    <th className="px-3 py-3">Título</th>
+                    <th className="px-3 py-3">Solicitante</th>
+                    <th className="px-3 py-3">Categoría</th>
+                    <th className="px-3 py-3">Técnico</th>
+                    <th className="px-3 py-3">Prioridad</th>
+                    <th className="px-3 py-3">Estado</th>
+                    <th className="px-3 py-3">Fecha</th>
+                    <th className="px-3 py-3 text-center">
+                      <span className="sr-only">Acciones</span>
                     </th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {ticketsFiltrados.map(
-                    (ticket) => (
-                      <tr
-                        key={
-                          ticket.idTicket
-                        }
-                        className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0"
-                      >
-                        <td className="whitespace-nowrap px-4 py-4 font-bold text-[#1F4697]">
-                          {
-                            ticket.codigo
-                          }
-                        </td>
+                  {ticketsPagina.map((ticket) => (
+                    <tr
+                      key={ticket.idTicket}
+                      onClick={() => router.push(`/tickets/${ticket.idTicket}`)}
+                      className="cursor-pointer border-b border-slate-100 align-top transition last:border-0 hover:bg-slate-50"
+                    >
+                      <td className="px-3 py-3 font-bold text-[#1F4697] break-words">
+                        {ticket.codigo}
+                      </td>
 
-                        <td className="min-w-[220px] px-4 py-4 font-medium text-slate-800">
-                          {
-                            ticket.titulo
-                          }
-                        </td>
+                      <td className="px-3 py-3 font-medium text-slate-800">
+                        <span className="line-clamp-2 break-words" title={ticket.titulo}>
+                          {ticket.titulo}
+                        </span>
+                      </td>
 
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {ticket
-                            .solicitante
-                            ?.usuario ??
+                      <td className="px-3 py-3 text-slate-700">
+                        <span className="block truncate" title={ticket.solicitante?.usuario ?? ticket.correoSolicitante ?? ''}>
+                          {ticket.solicitante?.usuario ??
                             ticket.correoSolicitante ??
                             'Sin solicitante'}
-                        </td>
+                        </span>
+                      </td>
 
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
+                      <td className="px-3 py-3 text-slate-700">
+                        <span className="line-clamp-2 break-words" title={rutaCategoria(ticket)}>
                           {rutaCategoria(ticket)}
-                        </td>
+                        </span>
+                      </td>
 
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {ticket
-                            .tecnico
-                            ?.usuario ??
-                            'Sin asignar'}
-                        </td>
+                      <td className="px-3 py-3 text-slate-700">
+                        <span className="block truncate">
+                          {ticket.tecnico?.usuario ?? 'Sin asignar'}
+                        </span>
+                      </td>
 
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                          {ticket
-                            .prioridad
-                            ?.nombre ??
-                            'Sin prioridad'}
-                        </td>
+                      <td className="px-3 py-3 text-slate-700">
+                        <span className="block truncate">
+                          {ticket.prioridad?.nombre ?? '—'}
+                        </span>
+                      </td>
 
-                        <td className="whitespace-nowrap px-4 py-4">
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-semibold ${claseEstado(
-                              ticket.idEstado,
-                            )}`}
-                          >
-                            {ticket.estado
-                              ?.nombre ??
-                              'Sin estado'}
-                          </span>
-                        </td>
+                      <td className="px-3 py-3">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${claseEstado(
+                            ticket.idEstado,
+                          )}`}
+                        >
+                          {ticket.estado?.nombre ?? 'Sin estado'}
+                        </span>
+                      </td>
 
-                        <td className="whitespace-nowrap px-4 py-4 text-sm text-[#61605E]">
-                          {formatearFecha(
-                            ticket.fechaCreacion,
-                          )}
-                        </td>
+                      <td className="px-3 py-3 text-xs text-[#61605E]">
+                        {formatearFechaCorta(ticket.fechaCreacion)}
+                      </td>
 
-                        <td className="whitespace-nowrap px-4 py-4">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              router.push(
-                                `/tickets/${ticket.idTicket}`,
-                              )
-                            }
-                            className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-900"
-                          >
-                            Ver detalle
-                          </button>
-                        </td>
-                      </tr>
-                    ),
-                  )}
+                      <td className="px-3 py-3 text-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/tickets/${ticket.idTicket}`);
+                          }}
+                          className="rounded-lg bg-[#1F4697] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-900"
+                        >
+                          Ver
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
-          </div>
+
+            {/* Pantallas angostas: una tarjeta por ticket */}
+            <div className="space-y-3 lg:hidden">
+              {ticketsPagina.map((ticket) => (
+                <button
+                  type="button"
+                  key={ticket.idTicket}
+                  onClick={() => router.push(`/tickets/${ticket.idTicket}`)}
+                  className="block w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#1F4697]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="font-bold text-[#1F4697]">{ticket.codigo}</span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${claseEstado(
+                        ticket.idEstado,
+                      )}`}
+                    >
+                      {ticket.estado?.nombre ?? 'Sin estado'}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-medium text-slate-800 break-words">{ticket.titulo}</p>
+                  <p className="mt-1 text-xs text-slate-500 break-words">{rutaCategoria(ticket)}</p>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                    <dt className="text-slate-500">Solicitante</dt>
+                    <dd className="truncate text-slate-700">
+                      {ticket.solicitante?.usuario ?? ticket.correoSolicitante ?? 'Sin solicitante'}
+                    </dd>
+                    <dt className="text-slate-500">Técnico</dt>
+                    <dd className="truncate text-slate-700">{ticket.tecnico?.usuario ?? 'Sin asignar'}</dd>
+                    <dt className="text-slate-500">Prioridad</dt>
+                    <dd className="text-slate-700">{ticket.prioridad?.nombre ?? 'Sin prioridad'}</dd>
+                    <dt className="text-slate-500">Fecha</dt>
+                    <dd className="text-slate-700">{formatearFechaCorta(ticket.fechaCreacion)}</dd>
+                  </dl>
+                </button>
+              ))}
+            </div>
+
+            {totalPaginas > 1 && (
+              <nav
+                aria-label="Paginación"
+                className="mt-4 flex flex-wrap items-center justify-between gap-3"
+              >
+                <p className="text-sm text-[#61605E]">
+                  Página <strong>{paginaActual}</strong> de{' '}
+                  <strong>{totalPaginas}</strong>
+                </p>
+
+                <div className="flex flex-wrap items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setPagina(paginaActual - 1)}
+                    disabled={paginaActual === 1}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1F4697] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    ‹ Anterior
+                  </button>
+
+                  {numerosPagina(paginaActual, totalPaginas).map((n, i) =>
+                    n === null ? (
+                      <span key={`sep-${i}`} className="px-1 text-slate-400">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        key={n}
+                        onClick={() => setPagina(n)}
+                        aria-current={n === paginaActual ? 'page' : undefined}
+                        className={`min-w-[2.25rem] rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                          n === paginaActual
+                            ? 'border-[#1F4697] bg-[#1F4697] text-white'
+                            : 'border-slate-300 bg-white text-[#1F4697] hover:bg-slate-50'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ),
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setPagina(paginaActual + 1)}
+                    disabled={paginaActual === totalPaginas}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1F4697] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Siguiente ›
+                  </button>
+                </div>
+              </nav>
+            )}
+          </>
         )}
       </section>
     </AppShell>
   );
+}
+
+/* Números de página a mostrar: 1 … 4 5 6 … 12 (null = separador). */
+function numerosPagina(actual: number, total: number): (number | null)[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const paginas = new Set([1, total, actual - 1, actual, actual + 1]);
+  const lista = [...paginas].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
+  const salida: (number | null)[] = [];
+  lista.forEach((n, i) => {
+    if (i > 0 && n - lista[i - 1] > 1) salida.push(null);
+    salida.push(n);
+  });
+  return salida;
 }

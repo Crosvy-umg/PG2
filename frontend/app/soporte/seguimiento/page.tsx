@@ -256,6 +256,9 @@ function Seguimiento() {
               <p className="text-sm text-green-900">
                 ¿Se solucionó su problema?
               </p>
+              <p className="mt-1 text-xs text-green-800">
+                Si no responde en 2 días, el ticket se cerrará automáticamente.
+              </p>
 
               <div className="mt-3 flex flex-col gap-3 sm:flex-row">
                 <button

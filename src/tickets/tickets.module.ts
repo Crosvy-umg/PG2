@@ -8,6 +8,7 @@ import { TicketsController } from './tickets.controller';
 import { TicketsService } from './tickets.service';
 import { AdjuntosTicketService } from './adjuntos-ticket.service';
 import { TicketsNotificadorService } from './tickets-notificador.service';
+import { TicketsCierreAutomaticoService } from './tickets-cierre-automatico.service';
 import { PublicoController } from './publico.controller';
 
 import { Prioridad } from '../prioridades/entities/prioridad.entity';
@@ -47,6 +48,7 @@ import { NotificacionesModule } from '../notificaciones/notificaciones.module';
     TicketsService,
     AdjuntosTicketService,
     TicketsNotificadorService,
+    TicketsCierreAutomaticoService,
   ],
 
   exports: [

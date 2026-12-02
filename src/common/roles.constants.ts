@@ -68,3 +68,6 @@ export const ESTADOS_ABIERTOS: number[] = [
   ESTADO.EN_ATENCION,
   ESTADO.PENDIENTE,
 ];
+
+/* Días en Resuelto tras los cuales el ticket se cierra solo. */
+export const DIAS_CIERRE_AUTOMATICO = 2;

@@ -8,7 +8,6 @@ import SelectorCategoria, {
   NodoArea,
 } from '../../components/SelectorCategoria';
 
-import SolucionesSugeridas from '../../components/SolucionesSugeridas';
 import {
   ChangeEvent,
   DragEvent,
@@ -48,7 +47,6 @@ function formatearTamano(bytes: number) {
 export default function SoportePublicoPage() {
   const [areas, setAreas] = useState<NodoArea[]>([]);
   const [claveSelector, setClaveSelector] = useState(0);
-  const [idAreaElegida, setIdAreaElegida] = useState<number | null>(null);
   const [correo, setCorreo] = useState('');
   const [asunto, setAsunto] = useState('');
   const [idCategoria, setIdCategoria] = useState<number | null>(null);
@@ -275,15 +273,8 @@ export default function SoportePublicoPage() {
               arbol={areas}
               valor={idCategoria}
               onChange={setIdCategoria}
-              onAreaChange={setIdAreaElegida}
             />
 
-            <SolucionesSugeridas
-              publico
-              idArea={idAreaElegida}
-              idCategoria={idCategoria}
-              titulo="Antes de enviar, revise estas soluciones"
-            />
 
             <div>
               <label htmlFor="descripcion" className="mb-2 block text-sm font-semibold text-slate-700">

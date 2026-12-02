@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -20,6 +21,8 @@ import {
 import {
   UpdatePrioridadStatusDto,
 } from './dto/update-prioridad-status.dto';
+
+import { UpdatePrioridadNombreDto } from './dto/update-prioridad-nombre.dto';
 
 import {
   JwtAuthGuard,
@@ -89,5 +92,22 @@ export class PrioridadesController {
       idPrioridad,
       updatePrioridadStatusDto,
     );
+  }
+
+  @Patch(':id/nombre')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  cambiarNombre(
+    @Param('id', ParseIntPipe) idPrioridad: number,
+    @Body() dto: UpdatePrioridadNombreDto,
+  ) {
+    return this.prioridadesService.cambiarNombre(idPrioridad, dto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  eliminar(@Param('id', ParseIntPipe) idPrioridad: number) {
+    return this.prioridadesService.eliminar(idPrioridad);
   }
 }
