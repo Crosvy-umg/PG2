@@ -54,3 +54,13 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+.env
+# Archivos cargados por los usuarios
+uploads/
+
+# Cache de compilacion de TypeScript
+*.tsbuildinfo
+
+# Respaldos de base de datos
+/respaldos
