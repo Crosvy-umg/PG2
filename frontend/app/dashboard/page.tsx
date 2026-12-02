@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import AppShell from '../../components/AppShell';
 
 import { rutaCategoria } from '../../lib/categoria';
+import { nombreSesion, nombreVisible } from '../../lib/nombreVisible';
 
 /* ================================================================== */
 /* Tipos                                                              */
@@ -103,7 +104,7 @@ const inicioDia = (t: number) => {
 };
 
 const nombreSolicitante = (t: Ticket) =>
-  t.solicitante?.usuario ?? t.correoSolicitante ?? 'Sin solicitante';
+  nombreVisible(t.solicitante) ?? t.correoSolicitante ?? 'Sin solicitante';
 
 function iniciales(nombre: string) {
   const limpio = nombre.split('@')[0].replace(/[._-]+/g, ' ').trim();
@@ -779,7 +780,7 @@ export default function DashboardPage() {
     /* Carga por responsable con desglose por estado. */
     const agentes = new Map<string, { nombre: string; porEstado: Record<number, number>; total: number }>();
     for (const t of abiertos) {
-      const nombre = t.tecnico?.usuario ?? 'Sin asignar';
+      const nombre = nombreVisible(t.tecnico) ?? 'Sin asignar';
       const a = agentes.get(nombre) ?? { nombre, porEstado: {}, total: 0 };
       a.porEstado[t.idEstado] = (a.porEstado[t.idEstado] ?? 0) + 1;
       a.total++;
@@ -845,11 +846,11 @@ export default function DashboardPage() {
       abiertos: datos.abiertos,
     };
     let lista = base[bandeja];
-    if (filtroAgente) lista = lista.filter((t) => (t.tecnico?.usuario ?? 'Sin asignar') === filtroAgente);
+    if (filtroAgente) lista = lista.filter((t) => (nombreVisible(t.tecnico) ?? 'Sin asignar') === filtroAgente);
     const texto = busqueda.trim().toLowerCase();
     if (texto) {
       lista = lista.filter((t) =>
-        [t.codigo, t.titulo, nombreSolicitante(t), rutaCategoria(t), t.tecnico?.usuario]
+        [t.codigo, t.titulo, nombreSolicitante(t), rutaCategoria(t), nombreVisible(t.tecnico)]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(texto)),
       );
@@ -917,7 +918,7 @@ export default function DashboardPage() {
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-8 text-white shadow-lg">
             <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5" />
             <p className="text-sm capitalize text-blue-100">{fechaHoy}</p>
-            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{saludo}, {perfil.usuario}</h1>
+            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{saludo}, {nombreSesion() ?? perfil.usuario}</h1>
             <p className="mt-2 text-blue-100">Aquí puede seguir el avance de sus solicitudes.</p>
             <button
               type="button"
@@ -989,7 +990,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm capitalize text-blue-100">{fechaHoy}</p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                {saludo}, {perfil.usuario}
+                {saludo}, {nombreSesion() ?? perfil.usuario}
               </h1>
               <p className="mt-2 flex items-center gap-2 text-sm text-blue-100">
                 <span className="relative flex h-2 w-2">
@@ -1354,8 +1355,8 @@ export default function DashboardPage() {
                           <td className="px-4 py-3">
                             {t.tecnico ? (
                               <span className="flex items-center gap-2 text-slate-700">
-                                <Avatar nombre={t.tecnico.usuario} tamano={24} />
-                                <span className="truncate">{t.tecnico.usuario}</span>
+                                <Avatar nombre={nombreVisible(t.tecnico) ?? ''} tamano={24} />
+                                <span className="truncate">{nombreVisible(t.tecnico)}</span>
                               </span>
                             ) : (
                               <span className="text-xs font-semibold text-[#EC2328]">Sin asignar</span>

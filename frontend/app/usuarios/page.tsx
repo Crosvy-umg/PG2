@@ -33,6 +33,8 @@ interface Usuario {
   idArea?: number | null;
   fechaCreacion?: string;
   rol?: Rol;
+  codigoMasterauto?: string | null;
+  nombre?: string | null;
 }
 
 interface AreaOpcion {
@@ -104,6 +106,12 @@ export default function UsuariosPage() {
   /* Cambio de contraseña */
   const [usuarioClave, setUsuarioClave] =
     useState<Usuario | null>(null);
+
+  /* Enlace con el usuario de Comercial 360 (código MASTERAUTO). */
+  const [usuarioCodigo, setUsuarioCodigo] = useState<Usuario | null>(null);
+  const [codigoEditado, setCodigoEditado] = useState('');
+  const [errorCodigo, setErrorCodigo] = useState('');
+  const [guardandoCodigo, setGuardandoCodigo] = useState(false);
 
   /* Motivo por el que no se pudo eliminar (se muestra en una ventana). */
   const [rechazoEliminar, setRechazoEliminar] = useState<{
@@ -841,6 +849,65 @@ export default function UsuariosPage() {
     }
   }
 
+  function abrirCodigo360(usuario: Usuario) {
+    setCodigoEditado(usuario.codigoMasterauto ?? '');
+    setErrorCodigo('');
+    setUsuarioCodigo(usuario);
+  }
+
+  async function guardarCodigo360() {
+    if (!usuarioCodigo) return;
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setGuardandoCodigo(true);
+    setErrorCodigo('');
+    const codigo = codigoEditado.trim();
+
+    try {
+      const respuesta = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/usuarios/${usuarioCodigo.id}/codigo-masterauto`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ codigoMasterauto: codigo || null }),
+        },
+      );
+      if (!respuesta.ok) {
+        const dataError = await respuesta.json().catch(() => null);
+        setErrorCodigo(
+          Array.isArray(dataError?.message)
+            ? dataError.message.join(', ')
+            : dataError?.message ?? 'No fue posible guardar el código.',
+        );
+        return;
+      }
+
+      setUsuarios((lista) =>
+        lista.map((u) =>
+          u.id === usuarioCodigo.id ? { ...u, codigoMasterauto: codigo || null } : u,
+        ),
+      );
+      setMensaje(
+        codigo
+          ? `${usuarioCodigo.usuario} quedó enlazado con el usuario ${codigo} de Comercial 360.`
+          : `Se quitó el enlace de ${usuarioCodigo.usuario} con Comercial 360.`,
+      );
+      setError('');
+      setUsuarioCodigo(null);
+    } catch {
+      setErrorCodigo('No fue posible conectar con el servidor.');
+    } finally {
+      setGuardandoCodigo(false);
+    }
+  }
+
   async function eliminarUsuario(usuario: Usuario) {
     setMensaje('');
     setError('');
@@ -990,6 +1057,62 @@ export default function UsuariosPage() {
               />
             </div>
             {errorNombre && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorNombre}</p>}
+            <button type="submit" className="hidden" />
+          </form>
+        </Dialogo>
+      )}
+
+      {usuarioCodigo && (
+        <Dialogo
+          titulo="Enlace con Comercial 360"
+          onCerrar={() => !guardandoCodigo && setUsuarioCodigo(null)}
+          pie={
+            <>
+              <button
+                type="button"
+                onClick={() => setUsuarioCodigo(null)}
+                disabled={guardandoCodigo}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={guardarCodigo360}
+                disabled={guardandoCodigo}
+                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+              >
+                {guardandoCodigo ? 'Guardando…' : 'Guardar'}
+              </button>
+            </>
+          }
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarCodigo360();
+            }}
+            className="space-y-3"
+          >
+            <p className="text-sm text-slate-600">
+              Con este código, <strong>{usuarioCodigo.usuario}</strong> entra a la plataforma desde
+              Comercial 360 sin volver a iniciar sesión. Déjelo vacío para quitar el enlace.
+            </p>
+            <div>
+              <label htmlFor="codigo360" className="mb-1 block text-sm font-semibold text-slate-700">
+                Usuario de Comercial 360 (código MASTERAUTO)
+              </label>
+              <input
+                id="codigo360"
+                autoFocus
+                autoComplete="off"
+                value={codigoEditado}
+                onChange={(e) => setCodigoEditado(e.target.value)}
+                maxLength={50}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+            {errorCodigo && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorCodigo}</p>}
             <button type="submit" className="hidden" />
           </form>
         </Dialogo>
@@ -1410,6 +1533,21 @@ export default function UsuariosPage() {
                                 {esCuentaActual && (
                                   <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-[#1F4697]">
                                     Usted
+                                  </span>
+                                )}
+
+                                {usuario.nombre && (
+                                  <span className="mt-0.5 block text-xs font-normal text-slate-500">
+                                    {usuario.nombre}
+                                  </span>
+                                )}
+
+                                {usuario.codigoMasterauto && (
+                                  <span
+                                    title="Usuario enlazado con Comercial 360"
+                                    className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                                  >
+                                    360: {usuario.codigoMasterauto}
                                   </span>
                                 )}
                               </td>

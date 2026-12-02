@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import AppShell from '../../../components/AppShell';
 
 import { rutaCategoria } from '../../../lib/categoria';
+import { nombreVisible } from '../../../lib/nombreVisible';
 
 const POR_PAGINA = 10;
 
@@ -548,7 +549,7 @@ export default function TodosTicketsPage() {
                       key={tecnico.id}
                       value={tecnico.id}
                     >
-                      {tecnico.usuario}
+                      {nombreVisible(tecnico)}
                     </option>
                   ),
                 )}
@@ -705,8 +706,8 @@ export default function TodosTicketsPage() {
                       </td>
 
                       <td className="px-3 py-3 text-slate-700">
-                        <span className="block truncate" title={ticket.solicitante?.usuario ?? ticket.correoSolicitante ?? ''}>
-                          {ticket.solicitante?.usuario ??
+                        <span className="block truncate" title={nombreVisible(ticket.solicitante) ?? ticket.correoSolicitante ?? ''}>
+                          {nombreVisible(ticket.solicitante) ??
                             ticket.correoSolicitante ??
                             'Sin solicitante'}
                         </span>
@@ -720,7 +721,7 @@ export default function TodosTicketsPage() {
 
                       <td className="px-3 py-3 text-slate-700">
                         <span className="block truncate">
-                          {ticket.tecnico?.usuario ?? 'Sin asignar'}
+                          {nombreVisible(ticket.tecnico) ?? 'Sin asignar'}
                         </span>
                       </td>
 
@@ -786,10 +787,10 @@ export default function TodosTicketsPage() {
                   <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                     <dt className="text-slate-500">Solicitante</dt>
                     <dd className="truncate text-slate-700">
-                      {ticket.solicitante?.usuario ?? ticket.correoSolicitante ?? 'Sin solicitante'}
+                      {nombreVisible(ticket.solicitante) ?? ticket.correoSolicitante ?? 'Sin solicitante'}
                     </dd>
                     <dt className="text-slate-500">Técnico</dt>
-                    <dd className="truncate text-slate-700">{ticket.tecnico?.usuario ?? 'Sin asignar'}</dd>
+                    <dd className="truncate text-slate-700">{nombreVisible(ticket.tecnico) ?? 'Sin asignar'}</dd>
                     <dt className="text-slate-500">Prioridad</dt>
                     <dd className="text-slate-700">{ticket.prioridad?.nombre ?? 'Sin prioridad'}</dd>
                     <dt className="text-slate-500">Fecha</dt>

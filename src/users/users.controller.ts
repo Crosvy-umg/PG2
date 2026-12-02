@@ -15,6 +15,7 @@ import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateUserNombreDto } from './dto/update-user-nombre.dto';
+import { UpdateUserCodigoMasterautoDto } from './dto/update-user-codigo-masterauto.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
 import { UpdateUserAreaDto } from './dto/update-user-area.dto';
 import { UpdateUserPasswordDto } from './dto/update-user-password.dto';
@@ -134,6 +135,19 @@ export class UsersController {
       updateUserStatusDto,
       request.user.sub,
     );
+  }
+
+  @Patch(':id/codigo-masterauto')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  cambiarCodigoMasterauto(
+    @Param('id', ParseIntPipe)
+    idUsuario: number,
+
+    @Body()
+    dto: UpdateUserCodigoMasterautoDto,
+  ) {
+    return this.usersService.cambiarCodigoMasterauto(idUsuario, dto);
   }
 
   /*

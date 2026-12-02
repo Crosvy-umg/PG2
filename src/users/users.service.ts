@@ -12,6 +12,7 @@ import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateUserNombreDto } from './dto/update-user-nombre.dto';
+import { UpdateUserCodigoMasterautoDto } from './dto/update-user-codigo-masterauto.dto';
 import { UpdateUserCorreoDto } from './dto/update-user-correo.dto';
 import { UpdateUserAreaDto } from './dto/update-user-area.dto';
 import { UpdateUserPasswordDto } from './dto/update-user-password.dto';
@@ -115,11 +116,13 @@ export class UsersService {
       select: {
         id: true,
         usuario: true,
+        nombre: true,
         correo: true,
         activo: true,
         idRol: true,
         idArea: true,
         fechaCreacion: true,
+        codigoMasterauto: true,
       },
       order: {
         usuario: 'ASC',
@@ -212,6 +215,7 @@ export class UsersService {
       select: {
         id: true,
         usuario: true,
+        nombre: true,
         activo: true,
         idRol: true,
       },
@@ -229,6 +233,7 @@ export class UsersService {
       select: {
         id: true,
         usuario: true,
+        nombre: true,
         contrasenia: true,
         activo: true,
         fechaCreacion: true,
@@ -429,5 +434,32 @@ export class UsersService {
     });
 
     return { eliminado: true, usuario: usuario.usuario };
+  }
+
+  /*
+   * Enlaza (o desenlaza) la cuenta con un usuario de Comercial 360
+   * (código de MASTERAUTO.users). Un código solo puede tener una cuenta.
+   */
+  async cambiarCodigoMasterauto(idUsuario: number, dto: UpdateUserCodigoMasterautoDto) {
+    const usuario = await this.userRepository.findOne({ where: { id: idUsuario } });
+    if (!usuario) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    const codigo = dto.codigoMasterauto ?? null;
+
+    if (codigo) {
+      const otro = await this.userRepository
+        .createQueryBuilder('u')
+        .where('LOWER(u.codigoMasterauto) = LOWER(:codigo)', { codigo })
+        .andWhere('u.id <> :id', { id: idUsuario })
+        .getOne();
+      if (otro) {
+        throw new BadRequestException(`El código ${codigo} ya está enlazado con el usuario ${otro.usuario}.`);
+      }
+    }
+
+    await this.userRepository.update(idUsuario, { codigoMasterauto: codigo });
+    return { id: idUsuario, codigoMasterauto: codigo };
   }
 }

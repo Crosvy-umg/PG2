@@ -63,6 +63,22 @@ contrasenia: string;
   @JoinColumn({ name: 'idArea' })
   area: Area | null;
 
+  /* Nombre para mostrar (de MASTERAUTO para usuarios de Comercial 360). */
+  @Column({
+    type: TIPO_TEXTO,
+    length: 150,
+    nullable: true,
+  })
+  nombre: string | null;
+
+  /* Código del usuario en MASTERAUTO.users (acceso desde Comercial 360). */
+  @Column({
+    type: TIPO_TEXTO,
+    length: 50,
+    nullable: true,
+  })
+  codigoMasterauto: string | null;
+
   @CreateDateColumn()
   fechaCreacion: Date;
 }

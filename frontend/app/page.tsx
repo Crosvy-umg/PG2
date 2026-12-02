@@ -192,9 +192,12 @@ export default function Home() {
                     }
                     required
                     autoComplete="username"
-                    placeholder="Ingrese su usuario"
+                    placeholder="Usuario de tickets o código de Comercial 360"
                     className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
                   />
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    También puede entrar con el código y la contraseña de Comercial 360.
+                  </p>
                 </div>
 
                 <div>

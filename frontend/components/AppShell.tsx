@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import Header from './Header';
 import Sidebar from './Sidebar';
+import { nombreSesion } from '../lib/nombreVisible';
 
 interface Perfil {
   sub: number;
@@ -89,7 +90,7 @@ export default function AppShell({ perfil, children }: AppShellProps) {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         <Header
-          usuario={perfil.usuario}
+          usuario={nombreSesion() ?? perfil.usuario}
           rol={perfil.rol}
           onCerrarSesion={cerrarSesion}
           menuVisible={estadoMenu !== 'oculto'}

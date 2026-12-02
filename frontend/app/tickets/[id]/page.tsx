@@ -21,6 +21,7 @@ import PanelAsignacion from '@/components/PanelAsignacion';
 import PanelClasificacion from '@/components/PanelClasificacion';
 
 import { rutaCategoria } from '@/lib/categoria';
+import { nombreVisible } from '@/lib/nombreVisible';
 
 
 interface Perfil {
@@ -1664,7 +1665,7 @@ export default function DetalleTicketPage() {
                     </p>
 
                     <p className="mt-1 font-semibold text-slate-900">
-                      {ticket.solicitante?.usuario ??
+                      {nombreVisible(ticket.solicitante) ??
                         ticket.correoSolicitante ??
                         'Sin solicitante'}
                     </p>
@@ -1676,8 +1677,7 @@ export default function DetalleTicketPage() {
                     </p>
 
                     <p className="mt-1 font-semibold text-slate-900">
-                      {ticket.tecnico
-                        ?.usuario ??
+                      {nombreVisible(ticket.tecnico) ??
                         'Sin asignar'}
                     </p>
                   </div>
@@ -1823,18 +1823,14 @@ export default function DetalleTicketPage() {
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
                               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-[#1F4697]">
-                                {comentario.usuario
-                                  ?.usuario
-                                  ?.charAt(0)
+                                {nombreVisible(comentario.usuario)?.charAt(0)
                                   .toUpperCase() ??
                                   'U'}
                               </div>
 
                               <div>
                                 <p className="font-semibold text-slate-900">
-                                  {comentario
-                                    .usuario
-                                    ?.usuario ??
+                                  {nombreVisible(comentario.usuario) ??
                                     `Usuario ${comentario.idUsuario}`}
                                 </p>
 
@@ -2086,14 +2082,10 @@ export default function DetalleTicketPage() {
                               )}
                             </span>
 
-                            {adjunto.usuario
-                              ?.usuario && (
+                            {nombreVisible(adjunto.usuario) && (
                               <span>
                                 Adjuntado por:{' '}
-                                {
-                                  adjunto.usuario
-                                    .usuario
-                                }
+                                {nombreVisible(adjunto.usuario)}
                               </span>
                             )}
                           </div>
@@ -2222,8 +2214,7 @@ export default function DetalleTicketPage() {
 
                         <p className="mt-1 text-xs text-slate-400">
                           Realizado por:{' '}
-                          {registro.usuario
-                            ?.usuario ??
+                          {nombreVisible(registro.usuario) ??
                             `Usuario ${registro.idUsuario}`}
                         </p>
                       </div>

@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import AppShell from '../../../components/AppShell';
 
 import { rutaCategoria } from '../../../lib/categoria';
+import { nombreVisible } from '../../../lib/nombreVisible';
 
 interface Perfil {
   sub: number;
@@ -726,9 +727,7 @@ export default function GestionTicketsPage() {
                                   tecnico.id
                                 }
                               >
-                                {
-                                  tecnico.usuario
-                                }
+                                {nombreVisible(tecnico)}
                               </option>
                             ),
                           )}

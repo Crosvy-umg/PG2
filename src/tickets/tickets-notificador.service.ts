@@ -147,7 +147,7 @@ export class TicketsNotificadorService {
           : ticket.categoria?.nombre,
       ],
       ['Estado', ticket.estado?.nombre],
-      ['Responsable', ticket.tecnico?.usuario ?? 'Sin asignar'],
+      ['Responsable', ticket.tecnico?.nombre || ticket.tecnico?.usuario || 'Sin asignar'],
       ...(opciones.filas ?? []),
     ];
 
@@ -275,7 +275,7 @@ export class TicketsNotificadorService {
       const ticket = await this.recargar(idTicket);
       if (!ticket) return;
 
-      const responsable = ticket.tecnico?.usuario ?? 'un agente';
+      const responsable = ticket.tecnico?.nombre || ticket.tecnico?.usuario || 'un agente';
 
       await this.enviarATodos(
         [await this.destinatarioAgente(ticket.idTecnico, ticket)],
@@ -291,7 +291,7 @@ export class TicketsNotificadorService {
               ['Prioridad', ticket.prioridad?.nombre],
               [
                 'Solicitante',
-                ticket.solicitante?.usuario ?? ticket.correoSolicitante,
+                ticket.solicitante?.nombre || ticket.solicitante?.usuario || ticket.correoSolicitante,
               ],
               ['Descripción', ticket.descripcion],
             ],

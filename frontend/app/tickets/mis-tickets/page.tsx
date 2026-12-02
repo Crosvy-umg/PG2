@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import AppShell from '../../../components/AppShell';
 
 import { rutaCategoria } from '../../../lib/categoria';
+import { nombreSesion } from '../../../lib/nombreVisible';
 
 interface Perfil {
   sub: number;
@@ -385,7 +386,7 @@ export default function MisTicketsPage() {
               Historial de tickets registrados
               por{' '}
               <strong>
-                {perfil.usuario}
+                {nombreSesion() ?? perfil.usuario}
               </strong>.
             </p>
           </div>

@@ -8,6 +8,7 @@ import {
 import { useRouter } from 'next/navigation';
 
 import AppShell from '../../../components/AppShell';
+import { nombreSesion } from '../../../lib/nombreVisible';
 
 interface Perfil {
   sub: number;
@@ -336,7 +337,7 @@ export default function TicketsAsignadosPage() {
             <p className="mt-1 text-sm text-[#61605E]">
               Tickets asignados al técnico{' '}
               <strong>
-                {perfil.usuario}
+                {nombreSesion() ?? perfil.usuario}
               </strong>.
             </p>
           </div>

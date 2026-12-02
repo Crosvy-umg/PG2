@@ -438,15 +438,15 @@ export class TicketsService {
       idAgente,
       'Ticket autoasignado',
       anterior
-        ? `${agente.usuario} tomó el ticket (antes asignado a ${anterior}). Estado: ${this.nombreEstado(nuevoEstado)}.`
-        : `${agente.usuario} se autoasignó el ticket. Estado: ${this.nombreEstado(nuevoEstado)}.`,
+        ? `${agente.nombre || agente.usuario} tomó el ticket (antes asignado a ${anterior}). Estado: ${this.nombreEstado(nuevoEstado)}.`
+        : `${agente.nombre || agente.usuario} se autoasignó el ticket. Estado: ${this.nombreEstado(nuevoEstado)}.`,
     );
 
     await this.notificarInterno(
       idAnterior,
       idAgente,
       'Ticket reasignado',
-      `${agente.usuario} tomó el ticket ${ticket.codigo}: ${ticket.titulo}.`,
+      `${agente.nombre || agente.usuario} tomó el ticket ${ticket.codigo}: ${ticket.titulo}.`,
       idTicket,
     );
 
@@ -454,7 +454,7 @@ export class TicketsService {
       ticket.idSolicitante,
       idAgente,
       'Ticket asignado',
-      `Su ticket ${ticket.codigo} fue asignado a ${agente.usuario}.`,
+      `Su ticket ${ticket.codigo} fue asignado a ${agente.nombre || agente.usuario}.`,
       idTicket,
     );
 
@@ -517,7 +517,7 @@ export class TicketsService {
       idTicket,
       idUsuario,
       cambioResponsable ? 'Ticket asignado' : 'Atención actualizada',
-      `Responsable: ${agente.usuario}. Prioridad: ${prioridad.nombre}. Estado: ${this.nombreEstado(dto.idEstado)}.`,
+      `Responsable: ${agente.nombre || agente.usuario}. Prioridad: ${prioridad.nombre}. Estado: ${this.nombreEstado(dto.idEstado)}.`,
     );
 
     if (cambioResponsable) {
@@ -533,7 +533,7 @@ export class TicketsService {
         idAnterior,
         idUsuario,
         'Ticket reasignado',
-        `El ticket ${ticket.codigo} fue reasignado a ${agente.usuario}.`,
+        `El ticket ${ticket.codigo} fue reasignado a ${agente.nombre || agente.usuario}.`,
         idTicket,
       );
 
@@ -541,7 +541,7 @@ export class TicketsService {
         ticket.idSolicitante,
         idUsuario,
         'Ticket asignado',
-        `Su ticket ${ticket.codigo} fue asignado a ${agente.usuario}.`,
+        `Su ticket ${ticket.codigo} fue asignado a ${agente.nombre || agente.usuario}.`,
         idTicket,
       );
 
@@ -621,7 +621,7 @@ export class TicketsService {
         idTicket,
         idUsuario,
         'Ticket resuelto',
-        `${actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a Resuelto. Solución: ${resolucion}`,
+        `${actor.nombre || actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a Resuelto. Solución: ${resolucion}`,
       );
 
       await this.notificarInterno(
@@ -636,7 +636,7 @@ export class TicketsService {
         ticket.idTecnico,
         idUsuario,
         'Ticket resuelto',
-        `${actor.usuario} resolvió el ticket ${ticket.codigo}.`,
+        `${actor.nombre || actor.usuario} resolvió el ticket ${ticket.codigo}.`,
         idTicket,
       );
 
@@ -656,7 +656,7 @@ export class TicketsService {
         idTicket,
         idUsuario,
         'Ticket cerrado',
-        `${actor.usuario} cerró el ticket.`,
+        `${actor.nombre || actor.usuario} cerró el ticket.`,
       );
 
       await this.notificarInterno(
@@ -671,7 +671,7 @@ export class TicketsService {
         ticket.idTecnico,
         idUsuario,
         'Ticket cerrado',
-        `${actor.usuario} cerró el ticket ${ticket.codigo}.`,
+        `${actor.nombre || actor.usuario} cerró el ticket ${ticket.codigo}.`,
         idTicket,
       );
 
@@ -699,7 +699,7 @@ export class TicketsService {
       idTicket,
       idUsuario,
       'Estado actualizado',
-      `${actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a ${this.nombreEstado(estadoNuevo)}.`,
+      `${actor.nombre || actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a ${this.nombreEstado(estadoNuevo)}.`,
     );
 
     await this.notificarInterno(

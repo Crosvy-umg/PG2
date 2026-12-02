@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Portal de Tickets – tablas en SQL Server (base PORTAL_TICKETS)
  *
  * Equivalente exacto del esquema MySQL actual (12 tablas).
@@ -73,12 +73,14 @@ CREATE TABLE [dbo].[usuarios] (
     [fechaCreacion] DATETIME2(6)      NOT NULL CONSTRAINT [DF_usuarios_fechaCreacion] DEFAULT (SYSDATETIME()),
     [idRol]         INT               NULL,
     [idArea]        INT               NULL,
+    [codigoMasterauto] NVARCHAR(50)   NULL,   -- usuario de Comercial 360 (MASTERAUTO.users.codigo)
     CONSTRAINT [PK_usuarios] PRIMARY KEY ([id]),
     CONSTRAINT [UQ_usuarios_usuario] UNIQUE ([usuario]),
     CONSTRAINT [FK_usuarios_rol]  FOREIGN KEY ([idRol])  REFERENCES [dbo].[roles] ([idRol]),
     CONSTRAINT [FK_usuarios_area] FOREIGN KEY ([idArea]) REFERENCES [dbo].[areas] ([idArea])
 );
 CREATE INDEX [IX_usuarios_rol]  ON [dbo].[usuarios] ([idRol]);
+CREATE UNIQUE INDEX [UQ_usuarios_codigoMasterauto] ON [dbo].[usuarios] ([codigoMasterauto]) WHERE [codigoMasterauto] IS NOT NULL;
 CREATE INDEX [IX_usuarios_area] ON [dbo].[usuarios] ([idArea]);
 GO
 

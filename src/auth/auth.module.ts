@@ -20,6 +20,8 @@ import { RolesGuard } from './roles.guard';
 import { UsersModule } from '../users/users.module';
 import { User } from '../users/entities/user.entity';
 
+import { Acceso360Service } from './acceso-360.service';
+
 @Module({
   imports: [
     forwardRef(
@@ -67,6 +69,7 @@ import { User } from '../users/entities/user.entity';
 
   providers: [
     AuthService,
+    Acceso360Service,
     JwtAuthGuard,
     RolesGuard,
   ],
