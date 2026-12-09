@@ -2,13 +2,9 @@
 
 import { useEffect, useState } from 'react';
 
-export const CLAVE_TEMA = 'pg2_tema';
+import { CLAVE_TEMA } from '../lib/scriptsTema';
 
-/*
- * Script que se ejecuta antes de pintar la página para evitar
- * el destello claro: aplica el tema guardado o el del sistema.
- */
-export const SCRIPT_TEMA = `(function(){try{var t=localStorage.getItem('${CLAVE_TEMA}');var o=t?t==='oscuro':window.matchMedia('(prefers-color-scheme: dark)').matches;if(o)document.documentElement.classList.add('dark');}catch(e){}})();`;
+export { CLAVE_TEMA };
 
 function aplicarTema(oscuro: boolean) {
   const html = document.documentElement;
@@ -16,7 +12,7 @@ function aplicarTema(oscuro: boolean) {
   html.classList.toggle('dark', oscuro);
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', oscuro ? '#0b1220' : '#1F4697');
+    ?.setAttribute('content', oscuro ? '#0b1220' : '#1d4ed8');
   window.setTimeout(() => html.classList.remove('cambiando-tema'), 250);
 }
 
@@ -32,9 +28,11 @@ export default function BotonTema({
   variante?: 'normal' | 'claro';
 }) {
   const [oscuro, setOscuro] = useState<boolean | null>(null);
+  const [dentroDe360, setDentroDe360] = useState(false);
 
   useEffect(() => {
     setOscuro(document.documentElement.classList.contains('dark'));
+    setDentroDe360(document.documentElement.classList.contains('modo-360'));
   }, []);
 
   function alternar() {
@@ -50,6 +48,9 @@ export default function BotonTema({
 
   const etiqueta = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
 
+  /* Dentro de Comercial 360 no hay modo nocturno. */
+  if (dentroDe360) return null;
+
   return (
     <button
       type="button"
@@ -59,7 +60,7 @@ export default function BotonTema({
       className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition ${
         variante === 'claro'
           ? 'text-white hover:bg-white/15'
-          : 'border border-slate-300 bg-white text-slate-600 hover:border-[#1F4697] hover:text-[#1F4697]'
+          : 'border border-slate-300 bg-white text-slate-600 hover:border-[#1d4ed8] hover:text-[#1d4ed8]'
       } ${className}`}
     >
       {oscuro === null ? (

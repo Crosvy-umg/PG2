@@ -5,6 +5,7 @@ import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import AppShell from '../../components/AppShell';
+import ListaTicketsAnalitica, { TicketLista, VistaAnalitica } from '../../components/ListaTicketsAnalitica';
 
 import { exportarAnaliticaExcel } from '../../lib/exportarAnaliticaExcel';
 import { exportarAnaliticaPdf } from '../../lib/exportarAnaliticaPdf';
@@ -91,6 +92,7 @@ interface MetricasTiempo {
   promedioResolucionHoras: number;
   promedioCierreMinutos: number;
   promedioCierreHoras: number;
+  promedioResolucionHabilMinutos?: number;
   menorTiempoResolucionMinutos: number;
   mayorTiempoResolucionMinutos: number;
   ticketMasRapido: TicketTiempo | null;
@@ -109,7 +111,16 @@ interface AreaAnalitica {
   porcentaje: number;
 }
 
+interface Alertas {
+  sinResolver: number;
+  enEspera: number;
+  sinAsignar: number;
+  vencidos: number;
+  limiteHoras: number;
+}
+
 interface Datos {
+  alertas: Alertas | null;
   resumen: Resumen;
   categorias: CategoriaAnalitica[];
   prioridades: PrioridadAnalitica[];
@@ -134,7 +145,7 @@ const ESTADOS: { clave: keyof Resumen & keyof MensualAnalitica; nombre: string; 
   { clave: 'cerrados', nombre: 'Cerrado', color: '#008300' },
 ];
 
-const RAMPA = ['#86b6ef', '#3987e5', '#1c5cab', '#0d366b'];
+const RAMPA = ['#86b6ef', '#3987e5', '#1c5cab', '#1e3a8a'];
 
 const PERIODOS: { id: IdPeriodo; nombre: string }[] = [
   { id: '7', nombre: '7 días' },
@@ -208,9 +219,12 @@ export default function AnaliticaPage() {
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
   const [rango, setRango] = useState<{ desde?: string; hasta?: string }>({});
+  const [ultimaActualizacion, setUltimaActualizacion] = useState<number | null>(null);
 
   const [tooltip, setTooltip] = useState<{ x: number; y: number; contenido: ReactNode } | null>(null);
   const [verTodasCategorias, setVerTodasCategorias] = useState(false);
+  const [tickets, setTickets] = useState<TicketLista[]>([]);
+  const [vista, setVista] = useState<VistaAnalitica>('vencidos');
 
   const cargarDatos = useCallback(
     async (r: { desde?: string; hasta?: string }) => {
@@ -227,7 +241,13 @@ export default function AnaliticaPage() {
       const headers = { Authorization: `Bearer ${token}` };
 
       const rutas = ['resumen', 'categorias', 'prioridades', 'tecnicos', 'mensual', 'tiempos', 'areas'];
-      const respuestas = await Promise.all(rutas.map((ruta) => fetch(`${API}/analitica/${ruta}${q}`, { headers })));
+      const respuestas = await Promise.all([
+        ...rutas.map((ruta) => fetch(`${API}/analitica/${ruta}${q}`, { headers })),
+        /* Situación actual: no depende del período. */
+        fetch(`${API}/analitica/alertas`, { headers }),
+        /* Lista de tickets para los cuadros clicables. */
+        fetch(`${API}/tickets`, { headers }),
+      ]);
 
       if (respuestas.some((x) => x.status === 401)) {
         localStorage.removeItem('access_token');
@@ -244,9 +264,12 @@ export default function AnaliticaPage() {
         respuestas.slice(0, 6).map((x) => x.json()),
       );
       const areas = respuestas[6].ok ? await respuestas[6].json() : [];
+      const alertas = respuestas[7].ok ? await respuestas[7].json() : null;
+      if (respuestas[8].ok) setTickets(await respuestas[8].json());
 
-      setDatos({ resumen, categorias, prioridades, tecnicos, mensual, tiempos, areas });
+      setDatos({ alertas, resumen, categorias, prioridades, tecnicos, mensual, tiempos, areas });
       setRango(r);
+      setUltimaActualizacion(Date.now());
     },
     [router],
   );
@@ -337,7 +360,24 @@ export default function AnaliticaPage() {
     }
   }
 
+  /* En vivo: se actualiza cada minuto con el período elegido. */
+  useEffect(() => {
+    if (!perfil) return;
+    const intervalo = setInterval(() => {
+      cargarDatos(rango).catch(() => {
+        /* se reintenta en el siguiente minuto */
+      });
+    }, 60 * 1000);
+    return () => clearInterval(intervalo);
+  }, [perfil, rango, cargarDatos]);
+
   /* ---------- Cálculos ---------- */
+  /* Como en Inicio: baja a la lista de tickets con el filtro del cuadro. */
+  function verTickets(nueva: VistaAnalitica) {
+    setVista(nueva);
+    document.getElementById('lista-tickets')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   const calc = useMemo(() => {
     if (!datos) return null;
     const r = datos.resumen;
@@ -365,9 +405,9 @@ export default function AnaliticaPage() {
   /* ---------- Render ---------- */
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
         <div className="flex items-center gap-3 text-slate-500">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1F4697]" />
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1d4ed8]" />
           Cargando analítica…
         </div>
       </main>
@@ -394,7 +434,7 @@ export default function AnaliticaPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         {/* ---------- Encabezado ---------- */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-5 py-6 text-white shadow-lg sm:rounded-3xl sm:px-8 sm:py-7">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1d4ed8] via-[#1e40af] to-[#1e3a8a] px-5 py-6 text-white shadow-lg sm:rounded-3xl sm:px-8 sm:py-7">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/5" />
           <div className="absolute -bottom-28 right-40 h-56 w-56 rounded-full bg-white/5" />
 
@@ -407,6 +447,16 @@ export default function AnaliticaPage() {
                 {etiquetaPeriodo}
                 {actualizando && <span className="ml-1 h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
               </p>
+              {ultimaActualizacion && (
+                <p className="mt-1 flex items-center gap-2 text-sm text-blue-100">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  </span>
+                  En vivo · actualizado{' '}
+                  {new Date(ultimaActualizacion).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -422,7 +472,7 @@ export default function AnaliticaPage() {
                 type="button"
                 onClick={() => exportar('pdf')}
                 disabled={!datos}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#1F4697] shadow transition hover:bg-blue-50 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#1d4ed8] shadow transition hover:bg-blue-50 disabled:opacity-60"
               >
                 <Icono nombre="descarga" /> Informe PDF
               </button>
@@ -440,7 +490,7 @@ export default function AnaliticaPage() {
                   onClick={() => cambiarPeriodo(p.id)}
                   disabled={actualizando}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    activo ? 'bg-white text-[#1F4697] shadow' : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20'
+                    activo ? 'bg-white text-[#1d4ed8] shadow' : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20'
                   }`}
                 >
                   {p.nombre}
@@ -475,7 +525,7 @@ export default function AnaliticaPage() {
                 type="button"
                 onClick={aplicarPersonalizado}
                 disabled={actualizando}
-                className="rounded-lg bg-[#EC2328] px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="rounded-lg bg-[#dc2626] px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
                 Aplicar
               </button>
@@ -490,32 +540,56 @@ export default function AnaliticaPage() {
         {datos && calc && (
           <>
             {/* ---------- Indicadores ---------- */}
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-              <Kpi titulo="Tickets" valor={datos.resumen.total} detalle="creados en el período" icono="bandeja" acento="#1F4697" />
-              <Kpi titulo="Abiertos" valor={calc.abiertos} detalle={`${pct(calc.abiertos, datos.resumen.total)}% del total`} icono="reloj" acento="#2a78d6" />
-              <Kpi titulo="Atendidos" valor={calc.atendidos} detalle="resueltos o cerrados" icono="check" acento="#1baf7a" />
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
+              <Kpi
+                titulo={`Más de ${datos.alertas?.limiteHoras ?? 3} horas`}
+                valor={datos.alertas?.vencidos ?? 0}
+                detalle={datos.alertas?.vencidos ? 'abiertos fuera de tiempo' : 'todo en tiempo'}
+                icono="reloj"
+                acento={datos.alertas?.vencidos ? '#dc2626' : '#64748b'}
+                alerta={!!datos.alertas?.vencidos}
+                resaltar={!!datos.alertas?.vencidos}
+                onClick={() => verTickets('vencidos')}
+              />
+              <Kpi
+                titulo="Sin resolver"
+                valor={datos.alertas?.sinResolver ?? calc.abiertos}
+                detalle={
+                  datos.alertas
+                    ? `hoy, de todas las fechas${datos.alertas.enEspera ? ` · ${datos.alertas.enEspera} en espera` : ''}`
+                    : 'en el período'
+                }
+                icono="bandeja"
+                acento="#1d4ed8"
+                onClick={() => verTickets('sinResolver')}
+              />
+              <Kpi titulo="Abiertos" valor={calc.abiertos} detalle={`${pct(calc.abiertos, datos.resumen.total)}% de ${datos.resumen.total} creados en el período`} icono="reloj" acento="#2a78d6" onClick={() => verTickets('abiertos')} />
+              <Kpi
+                titulo="Resolución promedio"
+                valor={formatearDuracion(datos.tiempos.promedioResolucionHabilMinutos ?? datos.tiempos.promedioResolucionMinutos)}
+                detalle="en horas hábiles, sin esperas"
+                icono="rayo"
+                acento="#eda100"
+                onClick={() => verTickets('atendidos')}
+              />
               <Kpi
                 titulo="Tasa de resolución"
                 valor={`${calc.tasaResolucion}%`}
                 icono="meta"
                 acento="#008300"
                 progreso={calc.tasaResolucion}
+                onClick={() => verTickets('atendidos')}
               />
               <Kpi
                 titulo="Sin asignar"
-                valor={datos.resumen.sinAsignar}
-                detalle={datos.resumen.sinAsignar ? 'requieren responsable' : 'todo asignado'}
+                valor={datos.alertas?.sinAsignar ?? 0}
+                detalle={datos.alertas?.sinAsignar ? 'abiertos sin responsable' : 'todo asignado'}
                 icono="usuario"
-                acento={datos.resumen.sinAsignar ? '#EC2328' : '#64748b'}
-                alerta={datos.resumen.sinAsignar > 0}
+                acento={datos.alertas?.sinAsignar ? '#dc2626' : '#64748b'}
+                alerta={!!datos.alertas?.sinAsignar}
+                onClick={() => verTickets('sinAsignar')}
               />
-              <Kpi
-                titulo="Resolución promedio"
-                valor={formatearDuracion(datos.tiempos.promedioResolucionMinutos)}
-                detalle={`cierre: ${formatearDuracion(datos.tiempos.promedioCierreMinutos)}`}
-                icono="rayo"
-                acento="#eda100"
-              />
+              <Kpi titulo="Atendidos" valor={calc.atendidos} detalle="resueltos o cerrados" icono="check" acento="#1baf7a" onClick={() => verTickets('atendidos')} />
             </div>
 
             {/* ---------- Tendencia + estados ---------- */}
@@ -581,7 +655,7 @@ export default function AnaliticaPage() {
                     <button
                       type="button"
                       onClick={() => setVerTodasCategorias((v) => !v)}
-                      className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#1F4697] hover:bg-blue-50"
+                      className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#1d4ed8] hover:bg-blue-50"
                     >
                       {verTodasCategorias ? 'Ver menos' : `Ver las ${datos.categorias.length}`}
                     </button>
@@ -687,7 +761,7 @@ export default function AnaliticaPage() {
                           <td className="px-4 py-3 sm:px-6">
                             <div className="flex items-center gap-3">
                               <span className="w-4 text-xs font-semibold tabular-nums text-slate-400">{i + 1}</span>
-                              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1F4697] to-[#3987e5] text-[11px] font-semibold text-white">
+                              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1d4ed8] to-[#3987e5] text-[11px] font-semibold text-white">
                                 {iniciales(t.tecnico)}
                               </span>
                               <span className="font-medium text-slate-800">{t.tecnico}</span>
@@ -742,6 +816,9 @@ export default function AnaliticaPage() {
                 color="#008300"
               />
             </div>
+
+            {/* ---------- Lista de tickets (destino de los cuadros) ---------- */}
+            <ListaTicketsAnalitica tickets={tickets} vista={vista} onCambiarVista={setVista} rango={rango} />
           </>
         )}
       </section>
@@ -788,7 +865,10 @@ function Kpi({
   acento,
   progreso,
   alerta = false,
+  resaltar = false,
+  onClick,
 }: {
+  onClick?: () => void;
   titulo: string;
   valor: number | string;
   detalle?: string;
@@ -796,9 +876,17 @@ function Kpi({
   acento: string;
   progreso?: number;
   alerta?: boolean;
+  resaltar?: boolean;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+    <button
+      type="button"
+      onClick={onClick}
+      title="Ver estos tickets"
+      className={`group relative overflow-hidden rounded-2xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${
+        resaltar ? 'border-red-300 bg-red-50 ring-2 ring-red-200' : 'border-slate-200/80 bg-white'
+      }`}
+    >
       <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: acento }} />
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-slate-500">{titulo}</p>
@@ -809,7 +897,7 @@ function Kpi({
           <Icono nombre={icono} />
         </span>
       </div>
-      <p className={`mt-3 text-3xl font-bold tracking-tight tabular-nums ${alerta ? 'text-[#EC2328]' : 'text-slate-900'}`}>{valor}</p>
+      <p className={`mt-3 text-3xl font-bold tracking-tight tabular-nums ${alerta ? 'text-[#dc2626]' : 'text-slate-900'}`}>{valor}</p>
       {progreso !== undefined ? (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
           <div className="h-full rounded-full" style={{ width: `${Math.min(100, progreso)}%`, backgroundColor: acento }} />
@@ -817,14 +905,15 @@ function Kpi({
       ) : (
         detalle && <p className="mt-1 text-xs text-slate-500">{detalle}</p>
       )}
-    </div>
+      <span className="absolute bottom-2 right-3 text-[11px] font-semibold text-[#1d4ed8] opacity-0 transition group-hover:opacity-100">Ver →</span>
+    </button>
   );
 }
 
 function Dato({ etiqueta, valor, alerta = false }: { etiqueta: string; valor: number; alerta?: boolean }) {
   return (
     <div>
-      <dd className={`text-base font-semibold tabular-nums ${alerta ? 'text-[#EC2328]' : 'text-slate-900'}`}>{valor}</dd>
+      <dd className={`text-base font-semibold tabular-nums ${alerta ? 'text-[#dc2626]' : 'text-slate-900'}`}>{valor}</dd>
       <dt className="text-[11px] text-slate-500">{etiqueta}</dt>
     </div>
   );
@@ -1051,10 +1140,10 @@ function TarjetaTiempo({
         <button
           type="button"
           onClick={() => onAbrir?.(ticket.idTicket)}
-          className="mt-2 block w-full truncate text-left text-xs text-slate-500 hover:text-[#1F4697]"
+          className="mt-2 block w-full truncate text-left text-xs text-slate-500 hover:text-[#1d4ed8]"
           title={ticket.titulo}
         >
-          <span className="font-semibold text-[#1F4697]">{ticket.codigo}</span> · {ticket.titulo}
+          <span className="font-semibold text-[#1d4ed8]">{ticket.codigo}</span> · {ticket.titulo}
         </button>
       ) : (
         <p className="mt-2 text-xs text-slate-500">{detalle ?? 'Sin tickets resueltos en el período'}</p>

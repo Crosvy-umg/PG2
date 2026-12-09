@@ -991,8 +991,8 @@ export default function UsuariosPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-[#64748b]">
           Cargando...
         </p>
       </main>
@@ -1025,7 +1025,7 @@ export default function UsuariosPage() {
                 type="button"
                 onClick={guardarNombre}
                 disabled={guardandoNombre}
-                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+                className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
               >
                 {guardandoNombre ? 'Guardando…' : 'Guardar'}
               </button>
@@ -1053,7 +1053,7 @@ export default function UsuariosPage() {
                 value={nombreNuevo}
                 onChange={(e) => setNombreNuevo(e.target.value)}
                 maxLength={100}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
               />
             </div>
             {errorNombre && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorNombre}</p>}
@@ -1080,7 +1080,7 @@ export default function UsuariosPage() {
                 type="button"
                 onClick={guardarCodigo360}
                 disabled={guardandoCodigo}
-                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+                className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
               >
                 {guardandoCodigo ? 'Guardando…' : 'Guardar'}
               </button>
@@ -1109,7 +1109,7 @@ export default function UsuariosPage() {
                 value={codigoEditado}
                 onChange={(e) => setCodigoEditado(e.target.value)}
                 maxLength={50}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
               />
             </div>
             {errorCodigo && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorCodigo}</p>}
@@ -1139,7 +1139,7 @@ export default function UsuariosPage() {
                     setRechazoEliminar(null);
                     cambiarEstadoUsuario(u);
                   }}
-                  className="rounded-lg bg-[#EC2328] px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                  className="rounded-lg bg-[#dc2626] px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
                 >
                   Desactivar usuario
                 </button>
@@ -1174,7 +1174,7 @@ export default function UsuariosPage() {
                 type="button"
                 onClick={guardarClave}
                 disabled={guardandoClave}
-                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+                className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
               >
                 {guardandoClave ? 'Guardando…' : 'Guardar contraseña'}
               </button>
@@ -1201,7 +1201,7 @@ export default function UsuariosPage() {
                 value={nuevaClave}
                 onChange={(e) => setNuevaClave(e.target.value)}
                 placeholder="Mínimo 6 caracteres"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
               />
             </div>
             <div>
@@ -1212,11 +1212,11 @@ export default function UsuariosPage() {
                 autoComplete="new-password"
                 value={repetirClave}
                 onChange={(e) => setRepetirClave(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
               />
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-600">
-              <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} className="h-4 w-4 accent-[#1F4697]" />
+              <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} className="h-4 w-4 accent-[#1d4ed8]" />
               Mostrar contraseña
             </label>
             {errorClave && (
@@ -1229,15 +1229,15 @@ export default function UsuariosPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-8">
-          <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+          <p className="mb-1 text-sm font-semibold text-[#dc2626]">
             Administración
           </p>
 
-          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+          <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
             Usuarios
           </h1>
 
-          <p className="mt-2 text-[#61605E]">
+          <p className="mt-2 text-[#64748b]">
             Cree usuarios y administre las
             cuentas registradas en el sistema.
           </p>
@@ -1263,13 +1263,13 @@ export default function UsuariosPage() {
               autoComplete="off"
               className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
             >
-              <div className="mb-5 h-1 w-12 rounded-full bg-[#EC2328]" />
+              <div className="mb-5 h-1 w-12 rounded-full bg-[#dc2626]" />
 
-              <h2 className="text-xl font-bold text-[#1F4697]">
+              <h2 className="text-xl font-bold text-[#1d4ed8]">
                 Crear usuario
               </h2>
 
-              <p className="mt-1 text-sm text-[#61605E]">
+              <p className="mt-1 text-sm text-[#64748b]">
                 Ingrese los datos de la
                 nueva cuenta.
               </p>
@@ -1296,7 +1296,7 @@ export default function UsuariosPage() {
                     })
                   }
                   placeholder="Ejemplo: tecnico2"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
@@ -1321,7 +1321,7 @@ export default function UsuariosPage() {
                     })
                   }
                   placeholder="nombre@grupomaster.com.gt"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                 />
 
                 <p className="mt-1 text-xs text-slate-500">
@@ -1352,7 +1352,7 @@ export default function UsuariosPage() {
                     })
                   }
                   placeholder="Mínimo 6 caracteres"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
@@ -1375,7 +1375,7 @@ export default function UsuariosPage() {
                       ),
                     })
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697]"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8]"
                 >
                   <option value={1}>
                     Solicitante
@@ -1398,7 +1398,7 @@ export default function UsuariosPage() {
               <button
                 type="submit"
                 disabled={guardando}
-                className="mt-6 w-full rounded-lg bg-[#1F4697] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+                className="mt-6 w-full rounded-lg bg-[#1d4ed8] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
               >
                 {guardando
                   ? 'Creando...'
@@ -1407,11 +1407,11 @@ export default function UsuariosPage() {
             </form>
 
             <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="text-sm font-semibold text-[#1F4697]">
+              <p className="text-sm font-semibold text-[#1d4ed8]">
                 Roles disponibles
               </p>
 
-              <p className="mt-2 text-sm leading-6 text-[#61605E]">
+              <p className="mt-2 text-sm leading-6 text-[#64748b]">
                 Solicitante, Técnico,
                 Supervisor y Administrador.
               </p>
@@ -1422,22 +1422,22 @@ export default function UsuariosPage() {
           <div>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#1F4697]">
+                <h2 className="text-xl font-bold text-[#1d4ed8]">
                   Usuarios registrados
                 </h2>
 
-                <p className="mt-1 text-sm text-[#61605E]">
+                <p className="mt-1 text-sm text-[#64748b]">
                   Consulte y administre el
                   acceso de los usuarios.
                 </p>
               </div>
 
               <div className="rounded-lg border border-slate-200 bg-white px-4 py-2 shadow-sm">
-                <p className="text-xs text-[#61605E]">
+                <p className="text-xs text-[#64748b]">
                   Total de usuarios
                 </p>
 
-                <p className="text-xl font-bold text-[#1F4697]">
+                <p className="text-xl font-bold text-[#1d4ed8]">
                   {usuarios.length}
                 </p>
               </div>
@@ -1445,7 +1445,7 @@ export default function UsuariosPage() {
 
             {usuarios.length === 0 ? (
               <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-                <p className="text-[#61605E]">
+                <p className="text-[#64748b]">
                   No hay usuarios
                   registrados.
                 </p>
@@ -1453,38 +1453,34 @@ export default function UsuariosPage() {
             ) : (
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px]">
+                  <table className="w-full min-w-[640px]">
                     <thead className="border-b border-slate-200 bg-slate-50">
                       <tr>
-                        <th className="hidden whitespace-nowrap px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="hidden whitespace-nowrap px-4 py-3.5 text-left text-sm font-semibold text-[#1d4ed8]">
                           ID
                         </th>
 
-                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-3 py-3 text-left text-sm font-semibold text-[#1d4ed8]">
                           Usuario
                         </th>
 
-                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
-                          Correo
-                        </th>
-
-                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-3 py-3 text-left text-sm font-semibold text-[#1d4ed8]">
                           Rol
                         </th>
 
-                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-3 py-3 text-left text-sm font-semibold text-[#1d4ed8]">
                           Área
                         </th>
 
-                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-3 py-3 text-left text-sm font-semibold text-[#1d4ed8]">
                           Estado
                         </th>
 
-                        <th className="hidden whitespace-nowrap px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="hidden whitespace-nowrap px-4 py-3.5 text-left text-sm font-semibold text-[#1d4ed8]">
                           Fecha de creación
                         </th>
 
-                        <th className="px-4 py-3.5 text-left text-sm font-semibold text-[#1F4697]">
+                        <th className="px-3 py-3 text-left text-sm font-semibold text-[#1d4ed8]">
                           Acciones
                         </th>
                       </tr>
@@ -1511,7 +1507,7 @@ export default function UsuariosPage() {
                               </td>
 
                               <td
-                                className="px-4 py-3.5 font-semibold text-slate-900"
+                                className="max-w-[18rem] px-3 py-3 align-top font-semibold text-slate-900"
                                 title={`Creado: ${formatearFecha(usuario.fechaCreacion)}`}
                               >
                                 {
@@ -1523,7 +1519,7 @@ export default function UsuariosPage() {
                                   onClick={() => abrirCambioNombre(usuario)}
                                   title="Cambiar nombre de usuario"
                                   aria-label={`Cambiar nombre de usuario de ${usuario.usuario}`}
-                                  className="ml-1.5 inline-flex h-6 w-6 items-center justify-center rounded-md align-middle text-slate-400 transition hover:bg-blue-50 hover:text-[#1F4697]"
+                                  className="ml-1.5 inline-flex h-6 w-6 items-center justify-center rounded-md align-middle text-slate-400 transition hover:bg-blue-50 hover:text-[#1d4ed8]"
                                 >
                                   <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
                                     <path d="M13.586 3.586a2 2 0 1 1 2.828 2.828l-.793.793-2.828-2.828.793-.793ZM11.379 5.793 3 14.172V17h2.828l8.38-8.379-2.83-2.828Z" />
@@ -1531,7 +1527,7 @@ export default function UsuariosPage() {
                                 </button>
 
                                 {esCuentaActual && (
-                                  <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-[#1F4697]">
+                                  <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-[#1d4ed8]">
                                     Usted
                                   </span>
                                 )}
@@ -1550,12 +1546,11 @@ export default function UsuariosPage() {
                                     360: {usuario.codigoMasterauto}
                                   </span>
                                 )}
-                              </td>
 
-                              <td className="px-4 py-3.5 text-sm text-slate-700">
+                                <div className="mt-1 break-all text-sm font-normal text-slate-600">
                                 {editandoCorreo ===
                                 usuario.id ? (
-                                  <div className="flex min-w-64 items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <input
                                       type="email"
                                       value={
@@ -1568,7 +1563,7 @@ export default function UsuariosPage() {
                                         )
                                       }
                                       placeholder="correo@grupomaster.com.gt"
-                                      className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-[#1F4697]"
+                                      className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-[#1d4ed8]"
                                     />
                                     <button
                                       type="button"
@@ -1577,7 +1572,7 @@ export default function UsuariosPage() {
                                           usuario,
                                         )
                                       }
-                                      className="rounded-lg bg-[#1F4697] px-3 py-1.5 text-xs font-semibold text-white"
+                                      className="rounded-lg bg-[#1d4ed8] px-3 py-1.5 text-xs font-semibold text-white"
                                     >
                                       Guardar
                                     </button>
@@ -1615,9 +1610,10 @@ export default function UsuariosPage() {
                                     )}
                                   </button>
                                 )}
+                                                              </div>
                               </td>
 
-                              <td className="px-4 py-3.5 text-slate-700">
+                              <td className="px-3 py-3 align-top text-slate-700">
                                 {esCuentaActual ? (
                                   <span title="No puede cambiar el rol de su propia cuenta">
                                     {nombreRol(usuario)}
@@ -1630,7 +1626,7 @@ export default function UsuariosPage() {
                                     onChange={(e) =>
                                       cambiarRol(usuario, e.target.value)
                                     }
-                                    className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-[#1F4697] disabled:opacity-50"
+                                    className="w-full max-w-[10rem] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-[#1d4ed8] disabled:opacity-50"
                                   >
                                     {Object.entries(nombresRoles).map(([id, nombre]) => (
                                       <option key={id} value={id}>
@@ -1641,7 +1637,7 @@ export default function UsuariosPage() {
                                 )}
                               </td>
 
-                              <td className="px-4 py-3.5">
+                              <td className="px-3 py-3 align-top">
                                 <select
                                   aria-label={`Área de ${usuario.usuario}`}
                                   value={usuario.idArea ?? ''}
@@ -1652,7 +1648,7 @@ export default function UsuariosPage() {
                                       e.target.value,
                                     )
                                   }
-                                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-[#1F4697] disabled:opacity-50"
+                                  className="w-full max-w-[10rem] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-[#1d4ed8] disabled:opacity-50"
                                 >
                                   <option value="">Sin área</option>
                                   {areas.map((a) => (
@@ -1663,7 +1659,7 @@ export default function UsuariosPage() {
                                 </select>
                               </td>
 
-                              <td className="px-4 py-3.5">
+                              <td className="px-3 py-3 align-top">
                                 {usuario.activo ? (
                                   <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
                                     Activo
@@ -1675,18 +1671,18 @@ export default function UsuariosPage() {
                                 )}
                               </td>
 
-                              <td className="hidden whitespace-nowrap px-4 py-3.5 text-sm text-[#61605E]">
+                              <td className="hidden whitespace-nowrap px-4 py-3.5 text-sm text-[#64748b]">
                                 {formatearFecha(
                                   usuario.fechaCreacion,
                                 )}
                               </td>
 
-                              <td className="px-4 py-3.5">
-                                <div className="flex flex-wrap items-center gap-2">
+                              <td className="px-3 py-3 align-top">
+                                <div className="flex flex-wrap items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => abrirCambioClave(usuario)}
-                                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-[#1F4697] transition hover:bg-blue-50"
+                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1d4ed8] transition hover:bg-blue-50"
                                 >
                                   Contraseña
                                 </button>
@@ -1709,8 +1705,8 @@ export default function UsuariosPage() {
                                     }
                                     className={
                                       usuario.activo
-                                        ? 'rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-[#EC2328] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
-                                        : 'rounded-lg border border-green-200 bg-white px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50'
+                                        ? 'rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#dc2626] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
+                                        : 'rounded-lg border border-green-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-green-700 transition hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50'
                                     }
                                   >
                                     {cambiandoEstado ===
@@ -1726,7 +1722,7 @@ export default function UsuariosPage() {
                                     type="button"
                                     disabled={cambiandoEstado === usuario.id}
                                     onClick={() => eliminarUsuario(usuario)}
-                                    className="rounded-lg border border-red-600 bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="rounded-lg border border-red-600 bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     Eliminar
                                   </button>

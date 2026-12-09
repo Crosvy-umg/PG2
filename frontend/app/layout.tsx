@@ -4,7 +4,7 @@ import { Roboto } from 'next/font/google';
 import './globals.css';
 
 import RegistroApp from '../components/RegistroApp';
-import { SCRIPT_TEMA } from '../components/BotonTema';
+import { SCRIPT_MODO_360, SCRIPT_TEMA } from '../lib/scriptsTema';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -39,7 +39,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#1F4697',
+  themeColor: '#1d4ed8',
 };
 
 export default function RootLayout({
@@ -50,7 +50,7 @@ export default function RootLayout({
   return (
     <html lang="es" className={roboto.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_MODO_360 }} />
       </head>
       <body className={`${roboto.className} min-h-screen antialiased`}>
         <RegistroApp />

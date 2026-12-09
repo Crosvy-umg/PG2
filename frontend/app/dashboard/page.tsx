@@ -16,6 +16,7 @@ import AppShell from '../../components/AppShell';
 
 import { rutaCategoria } from '../../lib/categoria';
 import { nombreSesion, nombreVisible } from '../../lib/nombreVisible';
+import { claseFilaUrgente, clasePrioridad, enEspera, esAbiertoTicket, esVencido } from '../../lib/urgencia';
 
 /* ================================================================== */
 /* Tipos                                                              */
@@ -51,9 +52,11 @@ interface Ticket {
   } | null;
   prioridad?: { idPrioridad: number; nombre: string } | null;
   estado?: { idEstado: number; nombre: string };
+  fechaEscalado?: string | null;
+  inicioPausa?: string | null;
 }
 
-type Bandeja = 'sinAsignar' | 'mios' | 'atrasados' | 'porConfirmar' | 'abiertos';
+type Bandeja = 'vencidos' | 'sinAsignar' | 'mios' | 'atrasados' | 'porConfirmar' | 'abiertos';
 
 /* ================================================================== */
 /* Constantes y utilidades                                            */
@@ -65,6 +68,8 @@ const ESTADOS = [
   { id: 2, nombre: 'En revisión', color: '#eb6834' },
   { id: 3, nombre: 'En atención', color: '#1baf7a' },
   { id: 4, nombre: 'Pendiente', color: '#eda100' },
+  { id: 7, nombre: 'Esperando usuario', color: '#7c3aed' },
+  { id: 8, nombre: 'Esperando proveedor', color: '#0891b2' },
   { id: 5, nombre: 'Resuelto', color: '#e87ba4' },
   { id: 6, nombre: 'Cerrado', color: '#008300' },
 ];
@@ -73,10 +78,10 @@ const COLOR_CREADOS = '#2a78d6';
 const COLOR_RESUELTOS = '#eb6834';
 
 /* Rampa secuencial azul para antigüedad (claro → oscuro). */
-const RAMPA_ANTIGUEDAD = ['#86b6ef', '#3987e5', '#1c5cab', '#0d366b'];
+const RAMPA_ANTIGUEDAD = ['#86b6ef', '#3987e5', '#1c5cab', '#1e3a8a'];
 
-const ABIERTOS = [1, 2, 3, 4];
-const HORAS_ATRASO = 72;
+/* Abiertos: todo menos Resuelto (5) y Cerrado (6), incluidos los estados nuevos. */
+const ABIERTOS = { includes: (idEstado: number) => esAbiertoTicket(idEstado) };
 const MS_HORA = 60 * 60 * 1000;
 const MS_DIA = 24 * MS_HORA;
 
@@ -139,7 +144,7 @@ function Tooltip({ datos }: { datos: EstadoTooltip | null }) {
 function Avatar({ nombre, tamano = 28 }: { nombre: string; tamano?: number }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1F4697] to-[#3987e5] font-semibold text-white"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1d4ed8] to-[#3987e5] font-semibold text-white"
       style={{ width: tamano, height: tamano, fontSize: tamano * 0.38 }}
       title={nombre}
     >
@@ -248,7 +253,9 @@ function TarjetaKpi({
   variacion,
   activa,
   onClick,
+  alerta = false,
 }: {
+  alerta?: boolean;
   titulo: string;
   valor: string | number;
   icono: string;
@@ -260,8 +267,8 @@ function TarjetaKpi({
   onClick?: () => void;
 }) {
   const tonos = {
-    azul: { fondo: 'bg-blue-50', texto: 'text-[#1F4697]', linea: '#1F4697' },
-    rojo: { fondo: 'bg-red-50', texto: 'text-[#EC2328]', linea: '#EC2328' },
+    azul: { fondo: 'bg-blue-50', texto: 'text-[#1d4ed8]', linea: '#1d4ed8' },
+    rojo: { fondo: 'bg-red-50', texto: 'text-[#dc2626]', linea: '#dc2626' },
     ambar: { fondo: 'bg-amber-50', texto: 'text-amber-700', linea: '#c98500' },
     verde: { fondo: 'bg-emerald-50', texto: 'text-emerald-700', linea: '#0b8a5f' },
     gris: { fondo: 'bg-slate-100', texto: 'text-slate-600', linea: '#64748b' },
@@ -276,9 +283,11 @@ function TarjetaKpi({
       className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-white p-5 text-left transition ${
         onClick ? 'hover:-translate-y-0.5 hover:shadow-lg' : ''
       } ${
-        activa
-          ? 'border-[#1F4697] shadow-lg ring-1 ring-[#1F4697]'
-          : 'border-slate-200/80 shadow-sm'
+        alerta
+          ? `border-red-300 bg-red-50 ${activa ? 'shadow-lg ring-2 ring-red-500' : 'shadow-sm ring-1 ring-red-200'}`
+          : activa
+            ? 'border-[#1d4ed8] shadow-lg ring-1 ring-[#1d4ed8]'
+            : 'border-slate-200/80 shadow-sm'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -297,11 +306,11 @@ function TarjetaKpi({
           </span>
         )}
       </div>
-      <p className="mt-4 text-[13px] font-medium text-slate-500">{titulo}</p>
-      <p className="mt-0.5 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+      <p className={`mt-4 text-[13px] font-medium ${alerta ? 'text-red-700' : 'text-slate-500'}`}>{titulo}</p>
+      <p className={`mt-0.5 text-3xl font-bold tracking-tight tabular-nums ${alerta ? 'text-red-700' : 'text-slate-900'}`}>
         {valor}
       </p>
-      {detalle && <p className="mt-1 text-xs text-slate-500">{detalle}</p>}
+      {detalle && <p className={`mt-1 text-xs ${alerta ? 'text-red-600' : 'text-slate-500'}`}>{detalle}</p>}
       {serie && serie.length > 1 && (
         <div className="mt-3 -mb-1">
           <Sparkline valores={serie} color={tonos.linea} />
@@ -633,7 +642,7 @@ export default function DashboardPage() {
   const [ultimaActualizacion, setUltimaActualizacion] = useState(() => Date.now());
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
-  const [bandeja, setBandeja] = useState<Bandeja>('sinAsignar');
+  const [bandeja, setBandeja] = useState<Bandeja>('vencidos');
   const [filtroAgente, setFiltroAgente] = useState<string | null>(null);
   const [filtroArea, setFiltroArea] = useState<number | null>(null);
   const [busqueda, setBusqueda] = useState('');
@@ -728,7 +737,11 @@ export default function DashboardPage() {
     const abiertos = tickets.filter((t) => ABIERTOS.includes(t.idEstado));
     const sinAsignar = abiertos.filter((t) => t.idTecnico === null);
     const mios = abiertos.filter((t) => t.idTecnico === perfil?.sub);
-    const atrasados = abiertos.filter((t) => horasDesde(t.fechaCreacion, ahora) > HORAS_ATRASO);
+    /* Más de 3 horas: superó 3 horas hábiles (sin contar estados de espera). */
+    const vencidos = abiertos.filter((t) => esVencido(t));
+    /* Atrasado: lleva más de 1 día abierto y no está en espera. */
+    const esAtrasado = (t: Ticket) => !enEspera(t) && ahora - new Date(t.fechaCreacion).getTime() > MS_DIA;
+    const atrasados = abiertos.filter(esAtrasado);
     const porConfirmar = tickets.filter((t) => t.idEstado === 5);
 
     /* Serie diaria de 30 días. */
@@ -771,11 +784,6 @@ export default function DashboardPage() {
       };
     };
 
-    const tiempos = tickets
-      .filter((t) => t.fechaResolucion && new Date(t.fechaResolucion).getTime() >= ahora - 30 * MS_DIA)
-      .map((t) => (new Date(t.fechaResolucion as string).getTime() - new Date(t.fechaCreacion).getTime()) / MS_HORA)
-      .filter((h) => h >= 0);
-    const promedio = tiempos.length ? tiempos.reduce((s, h) => s + h, 0) / tiempos.length : null;
 
     /* Carga por responsable con desglose por estado. */
     const agentes = new Map<string, { nombre: string; porEstado: Record<number, number>; total: number }>();
@@ -806,7 +814,7 @@ export default function DashboardPage() {
         total: delArea.length,
         abiertos: ab.length,
         sinAsignar: ab.filter((t) => t.idTecnico === null).length,
-        atrasados: ab.filter((t) => horasDesde(t.fechaCreacion, ahora) > HORAS_ATRASO).length,
+        atrasados: ab.filter(esAtrasado).length,
         promedio: horas.length ? horas.reduce((s, h) => s + h, 0) / horas.length : null,
         avance: delArea.length ? cerradosOResueltos / delArea.length : 0,
       };
@@ -818,6 +826,7 @@ export default function DashboardPage() {
       .slice(0, 6);
 
     return {
+      vencidos,
       abiertos,
       sinAsignar,
       mios,
@@ -830,7 +839,6 @@ export default function DashboardPage() {
       varResueltos: variacion(resueltos7, resueltosPrev, true),
       serieCreados: dias.slice(-14).map((d) => d.creados),
       serieResueltos: dias.slice(-14).map((d) => d.resueltos),
-      promedio,
       carga,
       porArea,
       recientes,
@@ -839,6 +847,7 @@ export default function DashboardPage() {
 
   const listaBandeja = useMemo(() => {
     const base: Record<Bandeja, Ticket[]> = {
+      vencidos: datos.vencidos,
       sinAsignar: datos.sinAsignar,
       mios: datos.mios,
       atrasados: datos.atrasados,
@@ -891,9 +900,9 @@ export default function DashboardPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
         <div className="flex items-center gap-3 text-slate-500">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1F4697]" />
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1d4ed8]" />
           Cargando panel...
         </div>
       </main>
@@ -915,7 +924,7 @@ export default function DashboardPage() {
     return (
       <AppShell perfil={perfil}>
         <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-8 text-white shadow-lg">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1d4ed8] via-[#1e40af] to-[#1e3a8a] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-8 text-white shadow-lg">
             <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5" />
             <p className="text-sm capitalize text-blue-100">{fechaHoy}</p>
             <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{saludo}, {nombreSesion() ?? perfil.usuario}</h1>
@@ -923,7 +932,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => router.push('/tickets/nuevo')}
-              className="mt-6 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#1F4697] shadow transition hover:bg-blue-50"
+              className="mt-6 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#1d4ed8] shadow transition hover:bg-blue-50"
             >
               + Crear nuevo ticket
             </button>
@@ -947,7 +956,7 @@ export default function DashboardPage() {
                       onClick={() => router.push(`/tickets/${t.idTicket}`)}
                       className="flex w-full flex-wrap items-center gap-4 rounded-lg px-2 py-3 text-left transition hover:bg-slate-50"
                     >
-                      <span className="w-20 font-semibold text-[#1F4697]">{t.codigo}</span>
+                      <span className="w-20 font-semibold text-[#1d4ed8]">{t.codigo}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium text-slate-900">{t.titulo}</span>
                         <span className="block truncate text-xs text-slate-500">{rutaCategoria(t)}</span>
@@ -967,6 +976,7 @@ export default function DashboardPage() {
   /* -------------------- Vista de agentes -------------------- */
 
   const pestanas: { id: Bandeja; nombre: string; cantidad: number }[] = [
+    { id: 'vencidos', nombre: 'Más de 3 horas', cantidad: datos.vencidos.length },
     { id: 'sinAsignar', nombre: 'Sin asignar', cantidad: datos.sinAsignar.length },
     { id: 'mios', nombre: 'Mis tickets', cantidad: datos.mios.length },
     { id: 'atrasados', nombre: 'Atrasados', cantidad: datos.atrasados.length },
@@ -982,7 +992,7 @@ export default function DashboardPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         {/* ---------- Encabezado ---------- */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F4697] via-[#1c4a9e] to-[#0d366b] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-7 text-white shadow-lg">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1d4ed8] via-[#1e40af] to-[#1e3a8a] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-7 text-white shadow-lg">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/5" />
           <div className="absolute -bottom-28 right-40 h-56 w-56 rounded-full bg-white/5" />
 
@@ -1020,7 +1030,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => router.push('/tickets/nuevo')}
-                className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#1F4697] shadow transition hover:bg-blue-50"
+                className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#1d4ed8] shadow transition hover:bg-blue-50"
               >
                 + Crear ticket
               </button>
@@ -1041,7 +1051,7 @@ export default function DashboardPage() {
                       setFiltroAgente(null);
                     }}
                     className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      activa ? 'bg-white text-[#1F4697] shadow' : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20'
+                      activa ? 'bg-white text-[#1d4ed8] shadow' : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20'
                     }`}
                   >
                     {a.nombre}
@@ -1066,24 +1076,34 @@ export default function DashboardPage() {
         {/* ---------- Indicadores ---------- */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <TarjetaKpi
+            titulo="Más de 3 horas"
+            valor={datos.vencidos.length}
+            icono="alerta"
+            tono="rojo"
+            alerta
+            detalle="Abiertos con más de 3 horas hábiles"
+            activa={bandeja === 'vencidos'}
+            onClick={() => irABandeja('vencidos')}
+          />
+          <TarjetaKpi
             titulo="Abiertos"
             valor={datos.abiertos.length}
             icono="bandeja"
             tono="azul"
-            detalle={`${datos.creados7} creados en 7 días`}
+            detalle={`Sin resolver · ${datos.creados7} creados en 7 días`}
             serie={datos.serieCreados}
             variacion={datos.varCreados}
             activa={bandeja === 'abiertos'}
             onClick={() => irABandeja('abiertos')}
           />
           <TarjetaKpi
-            titulo="Sin asignar"
-            valor={datos.sinAsignar.length}
-            icono="sinasignar"
-            tono="rojo"
-            detalle="Esperan que alguien los tome"
-            activa={bandeja === 'sinAsignar'}
-            onClick={() => irABandeja('sinAsignar')}
+            titulo="Atrasados"
+            valor={datos.atrasados.length}
+            icono="reloj"
+            tono="ambar"
+            detalle="Abiertos hace más de 1 día"
+            activa={bandeja === 'atrasados'}
+            onClick={() => irABandeja('atrasados')}
           />
           <TarjetaKpi
             titulo="Mis tickets"
@@ -1095,13 +1115,13 @@ export default function DashboardPage() {
             onClick={() => irABandeja('mios')}
           />
           <TarjetaKpi
-            titulo="Atrasados"
-            valor={datos.atrasados.length}
-            icono="alerta"
-            tono="ambar"
-            detalle="Abiertos hace más de 3 días"
-            activa={bandeja === 'atrasados'}
-            onClick={() => irABandeja('atrasados')}
+            titulo="Sin asignar"
+            valor={datos.sinAsignar.length}
+            icono="sinasignar"
+            tono="rojo"
+            detalle="Esperan que alguien los tome"
+            activa={bandeja === 'sinAsignar'}
+            onClick={() => irABandeja('sinAsignar')}
           />
           <TarjetaKpi
             titulo="Resueltos (7 días)"
@@ -1113,13 +1133,6 @@ export default function DashboardPage() {
             variacion={datos.varResueltos}
             activa={bandeja === 'porConfirmar'}
             onClick={() => irABandeja('porConfirmar')}
-          />
-          <TarjetaKpi
-            titulo="Tiempo de resolución"
-            valor={textoDuracion(datos.promedio)}
-            icono="reloj"
-            tono="gris"
-            detalle="Promedio últimos 30 días"
           />
         </div>
 
@@ -1160,7 +1173,7 @@ export default function DashboardPage() {
                 >
                   <div className="flex items-center justify-between">
                     <p className="font-semibold text-slate-900">{a.nombre}</p>
-                    <span className="text-xs font-semibold text-[#1F4697] opacity-0 transition group-hover:opacity-100">Ver →</span>
+                    <span className="text-xs font-semibold text-[#1d4ed8] opacity-0 transition group-hover:opacity-100">Ver →</span>
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                     <div>
@@ -1168,7 +1181,7 @@ export default function DashboardPage() {
                       <p className="text-[11px] text-slate-500">abiertos</p>
                     </div>
                     <div>
-                      <p className={`text-2xl font-bold tabular-nums ${a.sinAsignar ? 'text-[#EC2328]' : 'text-slate-900'}`}>{a.sinAsignar}</p>
+                      <p className={`text-2xl font-bold tabular-nums ${a.sinAsignar ? 'text-[#dc2626]' : 'text-slate-900'}`}>{a.sinAsignar}</p>
                       <p className="text-[11px] text-slate-500">sin asignar</p>
                     </div>
                     <div>
@@ -1182,7 +1195,7 @@ export default function DashboardPage() {
                       <span className="font-semibold text-slate-700 tabular-nums">{Math.round(a.avance * 100)}%</span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-[#1F4697]" style={{ width: `${a.avance * 100}%` }} />
+                      <div className="h-full rounded-full bg-[#1d4ed8]" style={{ width: `${a.avance * 100}%` }} />
                     </div>
                     <p className="mt-2 text-[11px] text-slate-500">
                       Resolución promedio: <span className="font-semibold text-slate-700">{textoDuracion(a.promedio)}</span> · {a.total} tickets
@@ -1199,7 +1212,7 @@ export default function DashboardPage() {
           <Panel
             titulo="Carga por responsable"
             subtitulo="Tickets abiertos por estado · clic para filtrar"
-            accion={<Leyenda items={ESTADOS.slice(0, 4).map((e) => ({ color: e.color, nombre: e.nombre }))} />}
+            accion={<Leyenda items={ESTADOS.filter((e) => e.id !== 5 && e.id !== 6).map((e) => ({ color: e.color, nombre: e.nombre }))} />}
             className="lg:col-span-2"
           >
             {datos.carga.length === 0 ? (
@@ -1219,10 +1232,10 @@ export default function DashboardPage() {
                         ) : (
                           <Avatar nombre={a.nombre} />
                         )}
-                        <span className={`truncate ${a.nombre === 'Sin asignar' ? 'font-semibold text-[#EC2328]' : 'text-slate-700'}`}>{a.nombre}</span>
+                        <span className={`truncate ${a.nombre === 'Sin asignar' ? 'font-semibold text-[#dc2626]' : 'text-slate-700'}`}>{a.nombre}</span>
                       </span>
                       <span className="flex h-3 gap-[2px]" style={{ width: `${(a.total / maxCarga) * 100}%` }}>
-                        {ESTADOS.slice(0, 4).map((e) =>
+                        {ESTADOS.filter((e) => e.id !== 5 && e.id !== 6).map((e) =>
                           a.porEstado[e.id] ? (
                             <span
                               key={e.id}
@@ -1273,13 +1286,13 @@ export default function DashboardPage() {
                       setFiltroAgente(null);
                     }}
                     className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-3 text-sm font-semibold transition ${
-                      bandeja === p.id ? 'border-[#1F4697] text-[#1F4697]' : 'border-transparent text-slate-500 hover:text-slate-800'
+                      bandeja === p.id ? 'border-[#1d4ed8] text-[#1d4ed8]' : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     {p.nombre}
                     <span
                       className={`ml-2 rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                        bandeja === p.id ? 'bg-[#1F4697] text-white' : 'bg-slate-100 text-slate-600'
+                        bandeja === p.id ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {p.cantidad}
@@ -1297,13 +1310,13 @@ export default function DashboardPage() {
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                   placeholder="Buscar ticket, solicitante, área…"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#1F4697] focus:bg-white focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#1d4ed8] focus:bg-white focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             </div>
 
             {filtroAgente && (
-              <div className="flex items-center gap-2 border-b border-slate-100 bg-blue-50 px-6 py-2 text-sm text-[#1F4697]">
+              <div className="flex items-center gap-2 border-b border-slate-100 bg-blue-50 px-6 py-2 text-sm text-[#1d4ed8]">
                 Responsable: <strong>{filtroAgente}</strong>
                 <button type="button" onClick={() => setFiltroAgente(null)} className="ml-2 text-xs font-semibold underline">
                   Quitar filtro
@@ -1332,17 +1345,17 @@ export default function DashboardPage() {
                   <tbody className="divide-y divide-slate-100">
                     {listaBandeja.map((t) => {
                       const horas = horasDesde(t.fechaCreacion, ahora);
-                      const atrasado = ABIERTOS.includes(t.idEstado) && horas > HORAS_ATRASO;
+                      const atrasado = esVencido(t);
                       return (
-                        <tr key={t.idTicket} onClick={() => router.push(`/tickets/${t.idTicket}`)} className="cursor-pointer transition hover:bg-slate-50/80">
+                        <tr key={t.idTicket} onClick={() => router.push(`/tickets/${t.idTicket}`)} className={`cursor-pointer transition hover:bg-slate-50/80 ${claseFilaUrgente(t)}`}>
                           <td className="max-w-sm px-6 py-3">
                             <div className="flex items-center gap-2">
-                              <span className="font-semibold text-[#1F4697]">{t.codigo}</span>
+                              <span className="font-semibold text-[#1d4ed8]">{t.codigo}</span>
                               {t.prioridad && (
-                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">{t.prioridad.nombre}</span>
+                                <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${clasePrioridad(t)}`}>{t.prioridad.nombre}</span>
                               )}
                               {t.origen === 'Portal público' && (
-                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#1F4697]">Portal</span>
+                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">Portal</span>
                               )}
                             </div>
                             <p className="truncate font-medium text-slate-900">{t.titulo}</p>
@@ -1359,15 +1372,15 @@ export default function DashboardPage() {
                                 <span className="truncate">{nombreVisible(t.tecnico)}</span>
                               </span>
                             ) : (
-                              <span className="text-xs font-semibold text-[#EC2328]">Sin asignar</span>
+                              <span className="text-xs font-semibold text-[#dc2626]">Sin asignar</span>
                             )}
                           </td>
                           <td
-                            className={`whitespace-nowrap px-4 py-3 text-right tabular-nums ${atrasado ? 'font-semibold text-amber-700' : 'text-slate-500'}`}
+                            className={`whitespace-nowrap px-4 py-3 text-right tabular-nums ${atrasado ? 'font-semibold text-red-700' : 'text-slate-500'}`}
                             title={new Date(t.fechaCreacion).toLocaleString('es-GT')}
                           >
                             {atrasado && (
-                              <span className="mr-1 inline-block rounded bg-amber-50 px-1 text-[10px] font-semibold uppercase text-amber-700">Atrasado</span>
+                              <span className="mr-1 inline-block rounded bg-red-600 px-1 text-[10px] font-semibold uppercase text-white">Vencido</span>
                             )}
                             {textoAntiguedad(horas)}
                           </td>
@@ -1380,7 +1393,7 @@ export default function DashboardPage() {
                                   tomarTicket(t);
                                 }}
                                 disabled={tomando === t.idTicket}
-                                className="whitespace-nowrap rounded-lg bg-[#1F4697] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-900 disabled:bg-slate-400"
+                                className="whitespace-nowrap rounded-lg bg-[#1d4ed8] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-900 disabled:bg-slate-400"
                               >
                                 {tomando === t.idTicket ? 'Tomando…' : 'Tomar'}
                               </button>
@@ -1409,7 +1422,7 @@ export default function DashboardPage() {
                         style={{ backgroundColor: e?.color ?? '#94a3b8' }}
                       />
                       <button type="button" onClick={() => router.push(`/tickets/${t.idTicket}`)} className="text-left">
-                        <p className="text-sm font-medium text-slate-900 hover:text-[#1F4697]">
+                        <p className="text-sm font-medium text-slate-900 hover:text-[#1d4ed8]">
                           {t.codigo} · {t.estado?.nombre ?? e?.nombre}
                         </p>
                         <p className="line-clamp-1 text-xs text-slate-500">{t.titulo}</p>
@@ -1428,7 +1441,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => router.push('/analitica')}
-              className="text-sm font-semibold text-[#1F4697] hover:underline"
+              className="text-sm font-semibold text-[#1d4ed8] hover:underline"
             >
               Ver analítica e informes →
             </button>

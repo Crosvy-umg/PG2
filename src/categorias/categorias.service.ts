@@ -12,12 +12,19 @@ import { CreateCategoriaDto } from './dto/create-categoria.dto';
 import { UpdateCategoriaStatusDto } from './dto/update-categoria-status.dto';
 import { Area } from '../areas/entities/area.entity';
 import { CreateAreaDto, UpdateAreaDto } from './dto/area.dto';
+import { UpdateCategoriaReglasDto } from './dto/update-categoria-reglas.dto';
+import { Prioridad } from '../prioridades/entities/prioridad.entity';
+import { User } from '../users/entities/user.entity';
+import { IDS_ROLES_AGENTE } from '../common/roles.constants';
 
 export interface NodoCategoria {
   idCategoria: number;
   nombre: string;
   descripcion: string | null;
   activo: boolean;
+  /* Solo en la administración. */
+  idPrioridad?: number | null;
+  idTecnico?: number | null;
   subcategorias: NodoCategoria[];
 }
 
@@ -37,7 +44,44 @@ export class CategoriasService {
 
     @InjectRepository(Area)
     private readonly areaRepository: Repository<Area>,
+
+    @InjectRepository(Prioridad)
+    private readonly prioridadRepository: Repository<Prioridad>,
+
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
+
+  /* Urgencia y técnico de autoasignación de una categoría. */
+  async actualizarReglas(idCategoria: number, dto: UpdateCategoriaReglasDto) {
+    const categoria = await this.categoriaRepository.findOne({ where: { idCategoria } });
+    if (!categoria) throw new NotFoundException('La categoría no existe');
+
+    if (dto.idPrioridad !== undefined) {
+      if (dto.idPrioridad !== null) {
+        const prioridad = await this.prioridadRepository.findOne({ where: { idPrioridad: dto.idPrioridad } });
+        if (!prioridad?.activo) throw new BadRequestException('La prioridad no existe o está inactiva');
+      }
+      categoria.idPrioridad = dto.idPrioridad;
+    }
+
+    if (dto.idTecnico !== undefined) {
+      if (dto.idTecnico !== null) {
+        const tecnico = await this.userRepository.findOne({ where: { id: dto.idTecnico } });
+        if (!tecnico?.activo || !tecnico.idRol || !IDS_ROLES_AGENTE.includes(tecnico.idRol)) {
+          throw new BadRequestException('El responsable debe ser un técnico, supervisor o administrador activo');
+        }
+      }
+      categoria.idTecnico = dto.idTecnico;
+    }
+
+    await this.categoriaRepository.update(idCategoria, {
+      idPrioridad: categoria.idPrioridad,
+      idTecnico: categoria.idTecnico,
+    });
+
+    return { idCategoria, idPrioridad: categoria.idPrioridad, idTecnico: categoria.idTecnico };
+  }
 
   async create(createCategoriaDto: CreateCategoriaDto) {
     const nombre = createCategoriaDto.nombre.trim();
@@ -153,6 +197,7 @@ export class CategoriasService {
       nombre: c.nombre,
       descripcion: c.descripcion,
       activo: c.activo,
+      ...(soloActivas ? {} : { idPrioridad: c.idPrioridad, idTecnico: c.idTecnico }),
       subcategorias: categorias
         .filter((h) => h.idCategoriaPadre === c.idCategoria)
         .map(aNodo),

@@ -61,14 +61,14 @@ export default function Acceso360Page() {
   }, [router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8] p-6">
+    <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9] p-6">
       {error ? (
         <div className="max-w-md rounded-xl border border-red-200 bg-white p-6 text-center shadow-sm">
           <p className="font-semibold text-red-700">No fue posible entrar</p>
           <p className="mt-2 text-sm text-slate-600">{error}</p>
         </div>
       ) : (
-        <p className="text-sm text-[#61605E]">Entrando con su usuario de Comercial 360…</p>
+        <p className="text-sm text-[#64748b]">Entrando con su usuario de Comercial 360…</p>
       )}
     </main>
   );

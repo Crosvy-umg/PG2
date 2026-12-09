@@ -41,15 +41,15 @@ export default function SelectorAlcance({
             aria-checked={activa}
             onClick={() => onChange(o.valor)}
             className={`flex items-start gap-2.5 rounded-xl border px-3 text-left transition ${compacto ? 'py-2' : 'py-2.5'} ${
-              activa ? 'border-[#1F4697] bg-blue-50/70 ring-1 ring-[#1F4697]' : 'border-slate-200 bg-white hover:bg-slate-50'
+              activa ? 'border-[#1d4ed8] bg-blue-50/70 ring-1 ring-[#1d4ed8]' : 'border-slate-200 bg-white hover:bg-slate-50'
             }`}
           >
             <span
               className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                activa ? 'border-[#1F4697]' : 'border-slate-300'
+                activa ? 'border-[#1d4ed8]' : 'border-slate-300'
               }`}
             >
-              {activa && <span className="h-2 w-2 rounded-full bg-[#1F4697]" />}
+              {activa && <span className="h-2 w-2 rounded-full bg-[#1d4ed8]" />}
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-slate-800">{o.titulo}</span>

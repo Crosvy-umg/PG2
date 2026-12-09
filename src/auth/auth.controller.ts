@@ -45,10 +45,13 @@ export class AuthController {
 
   @Get('perfil')
   @UseGuards(JwtAuthGuard)
-  perfil(@Req() request: any) {
+  async perfil(@Req() request: any) {
     return {
       mensaje: 'Token válido',
-      usuario: request.user,
+      usuario: {
+        ...request.user,
+        correo: await this.authService.correoDe(request.user.sub),
+      },
     };
   }
 

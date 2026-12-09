@@ -7,6 +7,9 @@ export interface NodoCategoria {
   nombre: string;
   descripcion?: string | null;
   activo?: boolean;
+  /* Solo en la administración: urgencia y técnico de autoasignación. */
+  idPrioridad?: number | null;
+  idTecnico?: number | null;
   subcategorias: NodoCategoria[];
 }
 
@@ -173,7 +176,7 @@ export default function SelectorCategoria({
   }
 
   const claseSelect =
-    'w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500';
+    'w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500';
 
   return (
     <div className="space-y-4">
@@ -215,15 +218,15 @@ export default function SelectorCategoria({
                   onClick={() => elegirArea(a.idArea)}
                   className={`group flex flex-col items-start gap-2 rounded-xl border p-4 text-left transition ${
                     activa
-                      ? 'border-[#1F4697] bg-[#1F4697] text-white shadow-md'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-[#1F4697] hover:shadow-sm'
+                      ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white shadow-md'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-[#1d4ed8] hover:shadow-sm'
                   }`}
                 >
                   <span
                     className={`flex h-10 w-10 items-center justify-center rounded-lg ${
                       activa
                         ? 'bg-white/15 text-white'
-                        : 'bg-blue-50 text-[#1F4697]'
+                        : 'bg-blue-50 text-[#1d4ed8]'
                     }`}
                   >
                     <IconoArea nombre={a.nombre} />

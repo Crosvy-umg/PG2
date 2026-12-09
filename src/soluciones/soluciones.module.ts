@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { Solucion } from './entities/solucion.entity';
+import { CarpetaSolucion } from './entities/carpeta-solucion.entity';
 import { SolucionesService } from './soluciones.service';
 import {
   SolucionesController,
@@ -15,7 +16,7 @@ import { User } from '../users/entities/user.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Solucion, Categoria, Area, User]),
+    TypeOrmModule.forFeature([Solucion, CarpetaSolucion, Categoria, Area, User]),
     AuthModule,
   ],
   controllers: [SolucionesController, SolucionesPublicoController],

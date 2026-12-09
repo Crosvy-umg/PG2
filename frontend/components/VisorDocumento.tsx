@@ -437,7 +437,7 @@ export default function VisorDocumento({
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-900 sm:text-base">{solucion.titulo}</p>
-            <p className="truncate text-xs text-[#1F4697]">{rutaSolucion(solucion)}</p>
+            <p className="truncate text-xs text-[#1d4ed8]">{rutaSolucion(solucion)}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <div className="hidden sm:block">{controlesZoom}</div>
@@ -463,12 +463,12 @@ export default function VisorDocumento({
           {vista.tipo === 'cargando' && (
             <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center text-sm text-slate-500">
               <div className="flex items-center gap-3">
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1F4697]" />
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1d4ed8]" />
                 {progreso !== null && progreso < 100 ? `Descargando documento… ${progreso}%` : 'Abriendo documento…'}
               </div>
               {progreso !== null && progreso < 100 && (
                 <div className="h-1.5 w-56 overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-[#1F4697] transition-all" style={{ width: `${progreso}%` }} />
+                  <div className="h-full rounded-full bg-[#1d4ed8] transition-all" style={{ width: `${progreso}%` }} />
                 </div>
               )}
               {lento && (
@@ -478,7 +478,7 @@ export default function VisorDocumento({
                     <button
                       type="button"
                       onClick={() => setIntento((n) => n + 1)}
-                      className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white"
+                      className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white"
                     >
                       Reintentar
                     </button>
@@ -499,7 +499,7 @@ export default function VisorDocumento({
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
               <p className="text-sm font-medium text-red-700">{vista.mensaje}</p>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setIntento((n) => n + 1)} className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white">
+                <button type="button" onClick={() => setIntento((n) => n + 1)} className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white">
                   Reintentar
                 </button>
                 <button type="button" onClick={descargar} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
@@ -513,7 +513,7 @@ export default function VisorDocumento({
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
               <p className="font-semibold text-slate-800">Este formato no se puede mostrar en el navegador</p>
               <p className="max-w-md text-sm text-slate-500">Los archivos {tipo.etiqueta} se abren con su programa. Descárguelo para verlo.</p>
-              <button type="button" onClick={descargar} className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white">
+              <button type="button" onClick={descargar} className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white">
                 Descargar documento
               </button>
             </div>
@@ -558,7 +558,7 @@ export default function VisorDocumento({
                       key={h.nombre}
                       type="button"
                       onClick={() => setHoja(i)}
-                      className={`-mb-px shrink-0 border-b-2 px-3 pb-2 text-xs font-semibold ${i === hoja ? 'border-[#1F4697] text-[#1F4697]' : 'border-transparent text-slate-500'}`}
+                      className={`-mb-px shrink-0 border-b-2 px-3 pb-2 text-xs font-semibold ${i === hoja ? 'border-[#1d4ed8] text-[#1d4ed8]' : 'border-transparent text-slate-500'}`}
                     >
                       {h.nombre}
                     </button>

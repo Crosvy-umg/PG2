@@ -80,7 +80,8 @@ export class TicketsNotificadorService {
           where: { id: ticket.idSolicitante },
         }));
 
-      const correo = solicitante?.correo ?? ticket.correoSolicitante;
+      /* El correo de contacto indicado al crear el ticket tiene prioridad. */
+      const correo = ticket.correoSolicitante || solicitante?.correo;
 
       return correo ? { correo, enlace: this.urlPlataforma(ticket) } : null;
     }

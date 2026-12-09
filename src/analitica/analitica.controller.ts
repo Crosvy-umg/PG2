@@ -175,4 +175,12 @@ export class AnaliticaController {
         hasta,
       );
   }
+
+  /* Situación actual (sin filtro de fechas): sin resolver, sin asignar y vencidos. */
+  @Get('alertas')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Supervisor', 'Administrador')
+  obtenerAlertas() {
+    return this.analiticaService.obtenerAlertas();
+  }
 }

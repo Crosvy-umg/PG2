@@ -177,11 +177,11 @@ export default function PanelAsignacion({
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
+      <div className="mb-4 h-1 w-10 rounded-full bg-[#dc2626]" />
 
-      <h2 className="text-lg font-bold text-[#1F4697]">Asignación</h2>
+      <h2 className="text-lg font-bold text-[#1d4ed8]">Asignación</h2>
 
-      <p className="mt-1 text-sm text-[#61605E]">
+      <p className="mt-1 text-sm text-[#64748b]">
         {idTecnicoActual
           ? esMio
             ? 'Usted es el responsable de este ticket.'
@@ -194,7 +194,7 @@ export default function PanelAsignacion({
           type="button"
           onClick={tomarTicket}
           disabled={procesando}
-          className="mt-4 w-full rounded-lg bg-[#EC2328] px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+          className="mt-4 w-full rounded-lg bg-[#dc2626] px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
         >
           {procesando ? 'Procesando...' : 'Tomar ticket'}
         </button>
@@ -211,7 +211,7 @@ export default function PanelAsignacion({
         id="agente"
         value={idAgente}
         onChange={(e) => setIdAgente(e.target.value)}
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
       >
         <option value="">Seleccione un agente</option>
         {agentes.map((agente) => (
@@ -233,7 +233,7 @@ export default function PanelAsignacion({
         id="prioridadAsignacion"
         value={idPrioridad}
         onChange={(e) => setIdPrioridad(e.target.value)}
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
       >
         <option value="">Seleccione una prioridad</option>
         {prioridades.map((prioridad) => (
@@ -247,7 +247,7 @@ export default function PanelAsignacion({
         type="button"
         onClick={asignar}
         disabled={procesando || !idAgente || !idPrioridad || sinCambios}
-        className="mt-4 w-full rounded-lg bg-[#1F4697] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+        className="mt-4 w-full rounded-lg bg-[#1d4ed8] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
       >
         {procesando ? 'Guardando...' : 'Guardar asignación'}
       </button>

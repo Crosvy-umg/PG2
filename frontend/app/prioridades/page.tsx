@@ -576,8 +576,8 @@ export default function PrioridadesPage() {
     !perfil
   ) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-sm text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-sm text-[#64748b]">
           Cargando prioridades...
         </p>
       </main>
@@ -625,7 +625,7 @@ export default function PrioridadesPage() {
                 type="button"
                 onClick={guardarNombre}
                 disabled={guardandoNombre}
-                className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+                className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
               >
                 {guardandoNombre ? 'Guardando…' : 'Guardar'}
               </button>
@@ -653,7 +653,7 @@ export default function PrioridadesPage() {
                 value={nombreEditado}
                 onChange={(e) => setNombreEditado(e.target.value)}
                 maxLength={50}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
               />
             </div>
             {errorEdicion && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorEdicion}</p>}
@@ -667,11 +667,11 @@ export default function PrioridadesPage() {
             Administración
           </p>
 
-          <h1 className="mt-1 text-3xl font-bold text-[#1F4697]">
+          <h1 className="mt-1 text-3xl font-bold text-[#1d4ed8]">
             Prioridades
           </h1>
 
-          <p className="mt-2 text-sm text-[#61605E]">
+          <p className="mt-2 text-sm text-[#64748b]">
             Cree y administre los
             niveles de prioridad
             utilizados para clasificar
@@ -693,13 +693,13 @@ export default function PrioridadesPage() {
 
         <div className="mb-6 grid gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-3 h-1 w-10 rounded-full bg-[#1F4697]" />
+            <div className="mb-3 h-1 w-10 rounded-full bg-[#1d4ed8]" />
 
-            <p className="text-sm text-[#61605E]">
+            <p className="text-sm text-[#64748b]">
               Total de prioridades
             </p>
 
-            <p className="mt-1 text-3xl font-bold text-[#1F4697]">
+            <p className="mt-1 text-3xl font-bold text-[#1d4ed8]">
               {totalPrioridades}
             </p>
           </div>
@@ -707,7 +707,7 @@ export default function PrioridadesPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-3 h-1 w-10 rounded-full bg-green-500" />
 
-            <p className="text-sm text-[#61605E]">
+            <p className="text-sm text-[#64748b]">
               Prioridades activas
             </p>
 
@@ -719,7 +719,7 @@ export default function PrioridadesPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-3 h-1 w-10 rounded-full bg-red-500" />
 
-            <p className="text-sm text-[#61605E]">
+            <p className="text-sm text-[#64748b]">
               Nivel más alto
             </p>
 
@@ -734,11 +734,11 @@ export default function PrioridadesPage() {
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 h-1 w-10 rounded-full bg-red-500" />
 
-              <h2 className="text-xl font-bold text-[#1F4697]">
+              <h2 className="text-xl font-bold text-[#1d4ed8]">
                 Crear prioridad
               </h2>
 
-              <p className="mt-1 text-sm text-[#61605E]">
+              <p className="mt-1 text-sm text-[#64748b]">
                 Registre un nuevo
                 nivel de atención para
                 los tickets.
@@ -771,7 +771,7 @@ export default function PrioridadesPage() {
                       )
                     }
                     placeholder="Ejemplo: Crítica"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
 
@@ -798,14 +798,14 @@ export default function PrioridadesPage() {
                       )
                     }
                     placeholder="Ejemplo: 5"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="w-full rounded-lg bg-[#1F4697] px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-lg bg-[#1d4ed8] px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {guardando
                     ? 'Creando...'
@@ -815,11 +815,11 @@ export default function PrioridadesPage() {
             </div>
 
             <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h3 className="font-bold text-[#1F4697]">
+              <h3 className="font-bold text-[#1d4ed8]">
                 Clasificación
               </h3>
 
-              <p className="mt-2 text-sm leading-6 text-[#61605E]">
+              <p className="mt-2 text-sm leading-6 text-[#64748b]">
                 El nivel permite
                 establecer el grado de
                 prioridad de los
@@ -831,12 +831,12 @@ export default function PrioridadesPage() {
           <div className="min-w-0">
             <div className="mb-3 flex items-end justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#1F4697]">
+                <h2 className="text-xl font-bold text-[#1d4ed8]">
                   Prioridades
                   registradas
                 </h2>
 
-                <p className="mt-1 text-sm text-[#61605E]">
+                <p className="mt-1 text-sm text-[#64748b]">
                   Catálogo disponible
                   actualmente en el
                   sistema.
@@ -848,7 +848,7 @@ export default function PrioridadesPage() {
                   Registros
                 </p>
 
-                <p className="text-lg font-bold text-[#1F4697]">
+                <p className="text-lg font-bold text-[#1d4ed8]">
                   {
                     prioridades.length
                   }
@@ -860,23 +860,23 @@ export default function PrioridadesPage() {
               <table className="w-full min-w-[760px] table-fixed">
                 <thead className="border-b border-slate-200 bg-slate-50">
                   <tr>
-                    <th className="w-[10%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[10%] px-4 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                       ID
                     </th>
 
-                    <th className="w-[26%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[26%] px-4 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                       Prioridad
                     </th>
 
-                    <th className="w-[14%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[14%] px-4 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                       Nivel
                     </th>
 
-                    <th className="w-[14%] px-4 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[14%] px-4 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                       Estado
                     </th>
 
-                    <th className="w-[36%] px-4 py-4 text-center text-sm font-semibold text-[#1F4697]">
+                    <th className="w-[36%] px-4 py-4 text-center text-sm font-semibold text-[#1d4ed8]">
                       Acciones
                     </th>
                   </tr>
@@ -906,7 +906,7 @@ export default function PrioridadesPage() {
                           }
                           className="hover:bg-slate-50"
                         >
-                          <td className="px-4 py-4 text-sm font-semibold text-[#1F4697]">
+                          <td className="px-4 py-4 text-sm font-semibold text-[#1d4ed8]">
                             {
                               prioridad.idPrioridad
                             }
@@ -919,7 +919,7 @@ export default function PrioridadesPage() {
                           </td>
 
                           <td className="px-4 py-4">
-                            <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#1F4697]">
+                            <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#1d4ed8]">
                               Nivel{' '}
                               {
                                 prioridad.nivel
@@ -947,7 +947,7 @@ export default function PrioridadesPage() {
                               type="button"
                               disabled={prioridadProcesando === prioridad.idPrioridad}
                               onClick={() => abrirEdicion(prioridad)}
-                              className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#1F4697] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#1d4ed8] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               Renombrar
                             </button>

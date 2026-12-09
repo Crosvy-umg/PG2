@@ -22,6 +22,7 @@ import PanelClasificacion from '@/components/PanelClasificacion';
 
 import { rutaCategoria } from '@/lib/categoria';
 import { nombreVisible } from '@/lib/nombreVisible';
+import { esEstadoAbierto, useEstados } from '@/lib/estados';
 
 
 interface Perfil {
@@ -147,6 +148,8 @@ export default function DetalleTicketPage() {
 
   const [perfil, setPerfil] =
     useState<Perfil | null>(null);
+
+  const catalogoEstados = useEstados();
 
   const [ticket, setTicket] =
     useState<Ticket | null>(null);
@@ -501,30 +504,34 @@ export default function DetalleTicketPage() {
       5: 'Resuelto',
       6: 'Cerrado',
     };
+    for (const e of catalogoEstados) nombres[e.idEstado] = e.nombre;
 
     /*
      * Cualquier agente puede mover el ticket:
-     * abiertos -> revisión / atención / pendiente / resuelto
+     * abierto -> cualquier otro abierto (menos Nuevo) o Resuelto
      * Resuelto -> Cerrado o reabrir (En atención)
      * Cerrado  -> reabrir (En atención)
      */
-    const transiciones: Record<number, number[]> = {
-      1: [2, 3, 4, 5],
-      2: [3, 4, 5],
-      3: [2, 4, 5],
-      4: [2, 3, 5],
-      5: [6, 3],
-      6: [3],
-    };
+    const abiertos = (
+      catalogoEstados.length
+        ? catalogoEstados.filter((e) => e.activo && esEstadoAbierto(e.idEstado)).map((e) => e.idEstado)
+        : [2, 3, 4]
+    ).filter((id) => id !== 1 && id !== idEstadoActual);
 
-    return (transiciones[idEstadoActual] ?? []).map(
+    const destinos = esEstadoAbierto(idEstadoActual)
+      ? [...abiertos, 5]
+      : idEstadoActual === 5
+        ? [6, 3]
+        : [3];
+
+    return destinos.map(
       (idEstado) => ({
         idEstado,
         nombre:
           idEstado === 3 &&
           [5, 6].includes(idEstadoActual)
             ? 'Reabrir (En atención)'
-            : nombres[idEstado],
+            : nombres[idEstado] ?? `Estado ${idEstado}`,
       }),
     );
   }
@@ -544,22 +551,6 @@ export default function DetalleTicketPage() {
 
     const idEstadoNuevo =
       Number(estadoSeleccionado);
-
-    /*
-     * Para marcar como Resuelto,
-     * el técnico debe explicar
-     * qué solución aplicó.
-     */
-    if (
-      idEstadoNuevo === 5 &&
-      !resolucionTecnica.trim()
-    ) {
-      setMensaje(
-        'Escriba la solución aplicada antes de marcar el ticket como Resuelto.',
-      );
-
-      return;
-    }
 
     const token =
       localStorage.getItem(
@@ -596,11 +587,6 @@ export default function DetalleTicketPage() {
         resolucionTecnica.trim()
       ) {
         body.motivo =
-          resolucionTecnica.trim();
-      }
-
-      if (idEstadoNuevo === 5) {
-        body.resolucion =
           resolucionTecnica.trim();
       }
 
@@ -1453,7 +1439,7 @@ export default function DetalleTicketPage() {
   ) {
     switch (idEstado) {
       case 1:
-        return 'bg-blue-50 text-[#1F4697]';
+        return 'bg-blue-50 text-[#1d4ed8]';
 
       case 2:
         return 'bg-violet-50 text-violet-700';
@@ -1486,7 +1472,7 @@ export default function DetalleTicketPage() {
         return 'bg-amber-50 text-amber-700';
 
       case 3:
-        return 'bg-red-50 text-[#EC2328]';
+        return 'bg-red-50 text-[#dc2626]';
 
       case 4:
         return 'bg-red-100 text-red-800';
@@ -1498,8 +1484,8 @@ export default function DetalleTicketPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-[#64748b]">
           Cargando información...
         </p>
       </main>
@@ -1508,7 +1494,7 @@ export default function DetalleTicketPage() {
 
   if (!ticket || !perfil) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
         <div className="text-center">
           <p className="mb-4 text-red-600">
             {mensaje ||
@@ -1520,7 +1506,7 @@ export default function DetalleTicketPage() {
             onClick={() =>
               router.push('/dashboard')
             }
-            className="rounded-lg bg-[#1F4697] px-4 py-2 font-semibold text-white"
+            className="rounded-lg bg-[#1d4ed8] px-4 py-2 font-semibold text-white"
           >
             Volver
           </button>
@@ -1568,12 +1554,12 @@ export default function DetalleTicketPage() {
         {/* ENCABEZADO */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+            <p className="mb-1 text-sm font-semibold text-[#dc2626]">
               Detalle del incidente
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+              <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
                 {ticket.codigo}
               </h1>
 
@@ -1598,7 +1584,7 @@ export default function DetalleTicketPage() {
                 rutaListadoPorRol(perfil),
               )
             }
-            className="rounded-lg border border-[#1F4697] bg-white px-5 py-2.5 text-sm font-semibold text-[#1F4697] transition hover:bg-blue-50"
+            className="rounded-lg border border-[#1d4ed8] bg-white px-5 py-2.5 text-sm font-semibold text-[#1d4ed8] transition hover:bg-blue-50"
           >
             Volver al listado
           </button>
@@ -1609,10 +1595,10 @@ export default function DetalleTicketPage() {
           <div className="space-y-6 lg:col-span-2">
             {/* INFORMACIÓN */}
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="h-1 bg-[#EC2328]" />
+              <div className="h-1 bg-[#dc2626]" />
 
               <div className="p-6">
-                <h2 className="text-xl font-bold text-[#1F4697]">
+                <h2 className="text-xl font-bold text-[#1d4ed8]">
                   Información del incidente
                 </h2>
 
@@ -1623,7 +1609,7 @@ export default function DetalleTicketPage() {
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
 
                   <div className="rounded-lg bg-slate-50 px-4 py-3">
-                    <p className="text-xs text-[#61605E]">
+                    <p className="text-xs text-[#64748b]">
                       Urgencia
                     </p>
 
@@ -1633,7 +1619,7 @@ export default function DetalleTicketPage() {
                   </div>
 
                   <div className="rounded-lg bg-slate-50 px-4 py-3">
-                    <p className="text-xs text-[#61605E]">
+                    <p className="text-xs text-[#64748b]">
                       Área · Categoría
                     </p>
 
@@ -1643,7 +1629,7 @@ export default function DetalleTicketPage() {
                   </div>
 
                   <div className="rounded-lg bg-slate-50 px-4 py-3">
-                    <p className="text-xs text-[#61605E]">
+                    <p className="text-xs text-[#64748b]">
                       Prioridad
                     </p>
 
@@ -1660,7 +1646,7 @@ export default function DetalleTicketPage() {
                   </div>
 
                   <div className="rounded-lg bg-slate-50 px-4 py-3">
-                    <p className="text-xs text-[#61605E]">
+                    <p className="text-xs text-[#64748b]">
                       Solicitante
                     </p>
 
@@ -1672,7 +1658,7 @@ export default function DetalleTicketPage() {
                   </div>
 
                   <div className="rounded-lg bg-slate-50 px-4 py-3">
-                    <p className="text-xs text-[#61605E]">
+                    <p className="text-xs text-[#64748b]">
                       Técnico asignado
                     </p>
 
@@ -1689,11 +1675,11 @@ export default function DetalleTicketPage() {
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold text-[#1F4697]">
+                  <h2 className="text-xl font-bold text-[#1d4ed8]">
                     Seguimiento / Comentarios
                   </h2>
 
-                  <p className="mt-1 text-sm text-[#61605E]">
+                  <p className="mt-1 text-sm text-[#64748b]">
                     Registre observaciones,
                     avances o información
                     relacionada con la atención
@@ -1706,7 +1692,7 @@ export default function DetalleTicketPage() {
                     Comentarios
                   </p>
 
-                  <p className="text-lg font-bold text-[#1F4697]">
+                  <p className="text-lg font-bold text-[#1d4ed8]">
                     {comentarios.length}
                   </p>
                 </div>
@@ -1760,7 +1746,7 @@ export default function DetalleTicketPage() {
                       );
                     }}
                     placeholder="Escriba una actualización o seguimiento del ticket..."
-                    className="w-full resize-none rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                    className="w-full resize-none rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                   />
 
                   <div className="mt-3 flex justify-end">
@@ -1773,7 +1759,7 @@ export default function DetalleTicketPage() {
                         enviandoComentario ||
                         !nuevoComentario.trim()
                       }
-                      className="rounded-lg bg-[#1F4697] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+                      className="rounded-lg bg-[#1d4ed8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
                     >
                       {enviandoComentario
                         ? 'Enviando...'
@@ -1822,7 +1808,7 @@ export default function DetalleTicketPage() {
                         >
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-[#1F4697]">
+                              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-[#1d4ed8]">
                                 {nombreVisible(comentario.usuario)?.charAt(0)
                                   .toUpperCase() ??
                                   'U'}
@@ -1874,11 +1860,11 @@ export default function DetalleTicketPage() {
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold text-[#1F4697]">
+                  <h2 className="text-xl font-bold text-[#1d4ed8]">
                     Archivos adjuntos
                   </h2>
 
-                  <p className="mt-1 text-sm text-[#61605E]">
+                  <p className="mt-1 text-sm text-[#64748b]">
                     Evidencias y documentos relacionados con el incidente.
                   </p>
                 </div>
@@ -1888,7 +1874,7 @@ export default function DetalleTicketPage() {
                     Adjuntos
                   </p>
 
-                  <p className="text-lg font-bold text-[#1F4697]">
+                  <p className="text-lg font-bold text-[#1d4ed8]">
                     {adjuntos.length}
                   </p>
                 </div>
@@ -1928,8 +1914,8 @@ export default function DetalleTicketPage() {
                   onDrop={soltarAdjuntos}
                   className={`mt-4 rounded-xl border-2 border-dashed p-6 text-center outline-none transition ${
                     arrastrandoAdjunto
-                      ? 'border-[#1F4697] bg-blue-50'
-                      : 'border-slate-300 bg-white focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100'
+                      ? 'border-[#1d4ed8] bg-blue-50'
+                      : 'border-slate-300 bg-white focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100'
                   }`}
                 >
                   <p className="font-semibold text-slate-700">
@@ -1940,7 +1926,7 @@ export default function DetalleTicketPage() {
                     o haga clic en esta área y use Ctrl+V para pegar una imagen
                   </p>
 
-                  <label className="mt-4 inline-flex cursor-pointer rounded-lg border border-[#1F4697] bg-white px-4 py-2.5 text-sm font-semibold text-[#1F4697] transition hover:bg-blue-50">
+                  <label className="mt-4 inline-flex cursor-pointer rounded-lg border border-[#1d4ed8] bg-white px-4 py-2.5 text-sm font-semibold text-[#1d4ed8] transition hover:bg-blue-50">
                     Elegir archivos
 
                     <input
@@ -2017,7 +2003,7 @@ export default function DetalleTicketPage() {
                         disabled={
                           subiendoAdjuntos
                         }
-                        className="rounded-lg bg-[#EC2328] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+                        className="rounded-lg bg-[#dc2626] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
                       >
                         {subiendoAdjuntos
                           ? 'Subiendo...'
@@ -2102,7 +2088,7 @@ export default function DetalleTicketPage() {
                             abriendoAdjunto ===
                             adjunto.idAdjunto
                           }
-                          className="shrink-0 rounded-lg bg-[#1F4697] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+                          className="shrink-0 rounded-lg bg-[#1d4ed8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
                         >
                           {abriendoAdjunto ===
                           adjunto.idAdjunto
@@ -2128,7 +2114,7 @@ export default function DetalleTicketPage() {
                         Solución técnica
                       </p>
 
-                      <h2 className="mt-1 text-xl font-bold text-[#1F4697]">
+                      <h2 className="mt-1 text-xl font-bold text-[#1d4ed8]">
                         Solución propuesta
                       </h2>
                     </div>
@@ -2166,11 +2152,11 @@ export default function DetalleTicketPage() {
             {/* BITÁCORA */}
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5">
-                <h2 className="text-xl font-bold text-[#1F4697]">
+                <h2 className="text-xl font-bold text-[#1d4ed8]">
                   Bitácora
                 </h2>
 
-                <p className="mt-1 text-sm text-[#61605E]">
+                <p className="mt-1 text-sm text-[#64748b]">
                   Historial de movimientos y cambios
                   realizados sobre el ticket.
                 </p>
@@ -2178,7 +2164,7 @@ export default function DetalleTicketPage() {
 
               {bitacora.length === 0 ? (
                 <div className="rounded-lg bg-slate-50 px-5 py-8 text-center">
-                  <p className="text-[#61605E]">
+                  <p className="text-[#64748b]">
                     No hay movimientos registrados.
                   </p>
                 </div>
@@ -2190,7 +2176,7 @@ export default function DetalleTicketPage() {
                         key={
                           registro.idBitacora
                         }
-                        className="border-l-4 border-[#1F4697] pl-4"
+                        className="border-l-4 border-[#1d4ed8] pl-4"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <p className="font-bold text-slate-900">
@@ -2229,15 +2215,15 @@ export default function DetalleTicketPage() {
           <div className="space-y-6">
             {/* FECHAS */}
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-4 h-1 w-10 rounded-full bg-[#1F4697]" />
+              <div className="mb-4 h-1 w-10 rounded-full bg-[#1d4ed8]" />
 
-              <h2 className="text-lg font-bold text-[#1F4697]">
+              <h2 className="text-lg font-bold text-[#1d4ed8]">
                 Fechas
               </h2>
 
               <div className="mt-5 space-y-4">
                 <div>
-                  <p className="text-xs text-[#61605E]">
+                  <p className="text-xs text-[#64748b]">
                     Creación
                   </p>
 
@@ -2249,7 +2235,7 @@ export default function DetalleTicketPage() {
                 </div>
 
                 <div>
-                  <p className="text-xs text-[#61605E]">
+                  <p className="text-xs text-[#64748b]">
                     Última actualización
                   </p>
 
@@ -2262,7 +2248,7 @@ export default function DetalleTicketPage() {
 
                 {ticket.fechaResolucion && (
                   <div>
-                    <p className="text-xs text-[#61605E]">
+                    <p className="text-xs text-[#64748b]">
                       Resolución
                     </p>
 
@@ -2275,7 +2261,7 @@ export default function DetalleTicketPage() {
                 )}
 
                 <div>
-                  <p className="text-xs text-[#61605E]">
+                  <p className="text-xs text-[#64748b]">
                     Cierre
                   </p>
 
@@ -2348,14 +2334,14 @@ export default function DetalleTicketPage() {
 
             {/* GESTIÓN */}
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
+              <div className="mb-4 h-1 w-10 rounded-full bg-[#dc2626]" />
 
-              <h2 className="text-lg font-bold text-[#1F4697]">
+              <h2 className="text-lg font-bold text-[#1d4ed8]">
                 Gestión del ticket
               </h2>
 
               <div className="mt-5">
-                <p className="text-xs text-[#61605E]">
+                <p className="text-xs text-[#64748b]">
                   Estado actual
                 </p>
 
@@ -2399,7 +2385,7 @@ export default function DetalleTicketPage() {
                       setMensaje('');
                       setMensajeExito('');
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                   >
                     <option value="">
                       Seleccione un estado
@@ -2442,44 +2428,8 @@ export default function DetalleTicketPage() {
                           )
                         }
                         placeholder="Indique por qué se reabre el ticket..."
-                        className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                        className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                       />
-                    </div>
-                  )}
-
-                  {seleccionaResuelto && (
-                    <div className="mt-4">
-                      <label
-                        htmlFor="resolucion"
-                        className="mb-2 block text-sm font-semibold text-slate-700"
-                      >
-                        Solución aplicada
-                      </label>
-
-                      <textarea
-                        id="resolucion"
-                        rows={5}
-                        value={
-                          resolucionTecnica
-                        }
-                        onChange={(event) => {
-                          setResolucionTecnica(
-                            event.target.value,
-                          );
-
-                          setMensaje('');
-                          setMensajeExito('');
-                        }}
-                        placeholder="Describa qué acciones se realizaron para resolver el incidente..."
-                        className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
-                      />
-
-                      <p className="mt-2 text-xs leading-5 text-slate-500">
-                        Esta información será
-                        presentada al solicitante
-                        para que confirme si el
-                        problema fue solucionado.
-                      </p>
                     </div>
                   )}
 
@@ -2490,13 +2440,9 @@ export default function DetalleTicketPage() {
                     }
                     disabled={
                       actualizando ||
-                      !estadoSeleccionado ||
-                      (
-                        seleccionaResuelto &&
-                        !resolucionTecnica.trim()
-                      )
+                      !estadoSeleccionado
                     }
-                    className="mt-4 w-full rounded-lg bg-[#1F4697] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+                    className="mt-4 w-full rounded-lg bg-[#1d4ed8] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
                   >
                     {actualizando
                       ? 'Actualizando...'
@@ -2561,7 +2507,7 @@ export default function DetalleTicketPage() {
                         disabled={
                           procesandoConfirmacion
                         }
-                        className="w-full rounded-lg border border-[#EC2328] bg-white px-4 py-3 text-sm font-semibold text-[#EC2328] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
+                        className="w-full rounded-lg border border-[#dc2626] bg-white px-4 py-3 text-sm font-semibold text-[#dc2626] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
                       >
                         El problema continúa
                       </button>
@@ -2598,7 +2544,7 @@ export default function DetalleTicketPage() {
                           setMensaje('');
                         }}
                         placeholder="Ejemplo: El problema continúa al intentar ingresar nuevamente al sistema..."
-                        className="mt-3 w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#EC2328] focus:ring-2 focus:ring-red-100"
+                        className="mt-3 w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#dc2626] focus:ring-2 focus:ring-red-100"
                       />
 
                       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -2632,7 +2578,7 @@ export default function DetalleTicketPage() {
                             procesandoConfirmacion ||
                             !motivoReapertura.trim()
                           }
-                          className="flex-1 rounded-lg bg-[#EC2328] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+                          className="flex-1 rounded-lg bg-[#dc2626] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
                         >
                           {procesandoConfirmacion
                             ? 'Procesando...'
@@ -2643,7 +2589,7 @@ export default function DetalleTicketPage() {
                   )}
                 </div>
               ) : esTecnico ? (
-                <p className="mt-5 text-sm leading-6 text-[#61605E]">
+                <p className="mt-5 text-sm leading-6 text-[#64748b]">
                   {ticket.estado
                     .idEstado === 6
                     ? 'El ticket se encuentra cerrado y ya no puede cambiar de estado.'
@@ -2655,14 +2601,14 @@ export default function DetalleTicketPage() {
               ) : esSolicitante &&
                 ticket.estado.idEstado ===
                   6 ? (
-                <p className="mt-5 text-sm leading-6 text-[#61605E]">
+                <p className="mt-5 text-sm leading-6 text-[#64748b]">
                   El ticket se encuentra
                   cerrado. La solución fue
                   confirmada y el proceso de
                   atención ha finalizado.
                 </p>
               ) : (
-                <p className="mt-5 text-sm leading-6 text-[#61605E]">
+                <p className="mt-5 text-sm leading-6 text-[#64748b]">
                   El cambio de estado corresponde al
                   técnico asignado. Puede consultar el
                   seguimiento del incidente desde esta
@@ -2709,7 +2655,7 @@ export default function DetalleTicketPage() {
                   onClick={
                     descargarAdjunto
                   }
-                  className="rounded-lg bg-[#1F4697] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900"
+                  className="rounded-lg bg-[#1d4ed8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900"
                 >
                   Descargar
                 </button>
@@ -2767,7 +2713,7 @@ export default function DetalleTicketPage() {
                     onClick={
                       descargarAdjunto
                     }
-                    className="mt-5 rounded-lg bg-[#1F4697] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-900"
+                    className="mt-5 rounded-lg bg-[#1d4ed8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-900"
                   >
                     Descargar archivo
                   </button>

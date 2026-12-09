@@ -14,7 +14,18 @@ import AppShell from '../../../components/AppShell';
 import { rutaCategoria } from '../../../lib/categoria';
 import { nombreVisible } from '../../../lib/nombreVisible';
 
+import { claseFilaUrgente, clasePrioridad, esUrgente, esVencido } from '../../../lib/urgencia';
 const POR_PAGINA = 10;
+
+/* Vistas que llegan desde Analítica (?vista=...&desde=...&hasta=...). */
+const VISTAS: Record<string, string> = {
+  vencidos: 'Más de 3 horas',
+  sinResolver: 'Sin resolver',
+  abiertos: 'Abiertos',
+  sinAsignar: 'Sin asignar',
+  atendidos: 'Atendidos (resueltos o cerrados)',
+};
+const abierto = (idEstado: number) => idEstado !== 5 && idEstado !== 6;
 
 interface Perfil {
   sub: number;
@@ -71,6 +82,8 @@ interface Ticket {
 
   idEstado: number;
   estado?: Estado;
+  fechaEscalado?: string | null;
+  inicioPausa?: string | null;
 }
 
 export default function TodosTicketsPage() {
@@ -105,6 +118,21 @@ export default function TodosTicketsPage() {
   ] = useState('');
 
   const [pagina, setPagina] = useState(1);
+
+  const [vista, setVista] = useState<{ id: string; desde?: string; hasta?: string } | null>(null);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('vista');
+    if (id && VISTAS[id]) {
+      setVista({ id, desde: q.get('desde') ?? undefined, hasta: q.get('hasta') ?? undefined });
+    }
+  }, []);
+
+  function quitarVista() {
+    setVista(null);
+    router.replace('/tickets/todos');
+  }
 
   const cargarDatos = useCallback(
     async () => {
@@ -343,7 +371,22 @@ export default function TodosTicketsPage() {
             ) ===
               filtroPrioridad;
 
+          let coincideVista = true;
+          if (vista) {
+            const id = vista.id;
+            if (id === 'vencidos') coincideVista = esVencido(ticket);
+            else if (id === 'sinResolver' || id === 'abiertos') coincideVista = abierto(ticket.idEstado);
+            else if (id === 'sinAsignar') coincideVista = abierto(ticket.idEstado) && ticket.idTecnico === null;
+            else if (id === 'atendidos') coincideVista = !abierto(ticket.idEstado);
+
+            const fecha = new Date(ticket.fechaCreacion);
+            const local = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+            if (vista.desde && local < vista.desde) coincideVista = false;
+            if (vista.hasta && local > vista.hasta) coincideVista = false;
+          }
+
           return (
+            coincideVista &&
             coincideBusqueda &&
             coincideEstado &&
             coincideTecnico &&
@@ -354,6 +397,7 @@ export default function TodosTicketsPage() {
     },
     [
       tickets,
+      vista,
       busqueda,
       filtroEstado,
       filtroTecnico,
@@ -364,7 +408,7 @@ export default function TodosTicketsPage() {
   /* Al cambiar un filtro se vuelve a la primera página. */
   useEffect(() => {
     setPagina(1);
-  }, [busqueda, filtroEstado, filtroTecnico, filtroPrioridad]);
+  }, [vista, busqueda, filtroEstado, filtroTecnico, filtroPrioridad]);
 
   const totalPaginas = Math.max(
     1,
@@ -379,6 +423,7 @@ export default function TodosTicketsPage() {
     setFiltroEstado('');
     setFiltroTecnico('');
     setFiltroPrioridad('');
+    if (vista) quitarVista();
   }
 
   function formatearFechaCorta(fecha: string) {
@@ -395,7 +440,7 @@ export default function TodosTicketsPage() {
   ) {
     switch (idEstado) {
       case 1:
-        return 'bg-blue-50 text-[#1F4697]';
+        return 'bg-blue-50 text-[#1d4ed8]';
 
       case 2:
         return 'bg-violet-50 text-violet-700';
@@ -419,8 +464,8 @@ export default function TodosTicketsPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-[#64748b]">
           Cargando...
         </p>
       </main>
@@ -435,15 +480,15 @@ export default function TodosTicketsPage() {
     <AppShell perfil={perfil}>
       <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-8">
-          <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+          <p className="mb-1 text-sm font-semibold text-[#dc2626]">
             Gestión de tickets
           </p>
 
-          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+          <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
             Todos los tickets
           </h1>
 
-          <p className="mt-2 text-[#61605E]">
+          <p className="mt-2 text-[#64748b]">
             Consulte y filtre los incidentes
             registrados en el sistema.
           </p>
@@ -455,20 +500,39 @@ export default function TodosTicketsPage() {
           </div>
         )}
 
+        {vista && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-[#1d4ed8]">
+            <span>
+              Mostrando: <span className="font-semibold">{VISTAS[vista.id]}</span>
+              {vista.desde && vista.hasta && (
+                <> · creados del {vista.desde.split('-').reverse().join('/')} al {vista.hasta.split('-').reverse().join('/')}</>
+              )}
+              {' '}({ticketsFiltrados.length})
+            </span>
+            <button
+              type="button"
+              onClick={quitarVista}
+              className="rounded-lg border border-[#1d4ed8] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-blue-100"
+            >
+              Ver todos
+            </button>
+          </div>
+        )}
+
         <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-[#1F4697]">
+              <h2 className="text-lg font-bold text-[#1d4ed8]">
                 Filtros de búsqueda
               </h2>
 
-              <p className="mt-1 text-sm text-[#61605E]">
+              <p className="mt-1 text-sm text-[#64748b]">
                 Utilice uno o varios filtros
                 para localizar incidentes.
               </p>
             </div>
 
-            <div className="hidden h-1 w-12 rounded-full bg-[#EC2328] sm:block" />
+            <div className="hidden h-1 w-12 rounded-full bg-[#dc2626] sm:block" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
@@ -486,7 +550,7 @@ export default function TodosTicketsPage() {
                   )
                 }
                 placeholder="Código, título o usuario"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
@@ -502,7 +566,7 @@ export default function TodosTicketsPage() {
                     event.target.value,
                   )
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1F4697]"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1d4ed8]"
               >
                 <option value="">
                   Todos
@@ -537,7 +601,7 @@ export default function TodosTicketsPage() {
                     event.target.value,
                   )
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1F4697]"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1d4ed8]"
               >
                 <option value="">
                   Todos
@@ -570,7 +634,7 @@ export default function TodosTicketsPage() {
                     event.target.value,
                   )
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1F4697]"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1d4ed8]"
               >
                 <option value="">
                   Todas
@@ -597,7 +661,7 @@ export default function TodosTicketsPage() {
               <button
                 type="button"
                 onClick={limpiarFiltros}
-                className="w-full rounded-lg border border-[#1F4697] bg-white px-4 py-2.5 text-sm font-semibold text-[#1F4697] transition hover:bg-blue-50"
+                className="w-full rounded-lg border border-[#1d4ed8] bg-white px-4 py-2.5 text-sm font-semibold text-[#1d4ed8] transition hover:bg-blue-50"
               >
                 Limpiar filtros
               </button>
@@ -607,11 +671,11 @@ export default function TodosTicketsPage() {
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-[#1F4697]">
+            <h2 className="text-xl font-bold text-[#1d4ed8]">
               Incidentes registrados
             </h2>
 
-            <p className="mt-1 text-sm text-[#61605E]">
+            <p className="mt-1 text-sm text-[#64748b]">
               {ticketsFiltrados.length === 0 ? (
                 <>
                   Mostrando <strong>0</strong> de{' '}
@@ -634,11 +698,11 @@ export default function TodosTicketsPage() {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-2 shadow-sm">
-            <p className="text-xs text-[#61605E]">
+            <p className="text-xs text-[#64748b]">
               Resultados
             </p>
 
-            <p className="text-xl font-bold text-[#1F4697]">
+            <p className="text-xl font-bold text-[#1d4ed8]">
               {ticketsFiltrados.length}
             </p>
           </div>
@@ -647,11 +711,11 @@ export default function TodosTicketsPage() {
         {ticketsFiltrados.length ===
         0 ? (
           <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
-            <p className="font-semibold text-[#1F4697]">
+            <p className="font-semibold text-[#1d4ed8]">
               No se encontraron tickets.
             </p>
 
-            <p className="mt-2 text-sm text-[#61605E]">
+            <p className="mt-2 text-sm text-[#64748b]">
               Cambie o elimine los filtros
               seleccionados.
             </p>
@@ -673,7 +737,7 @@ export default function TodosTicketsPage() {
                   <col className="w-[6%]" />
                 </colgroup>
                 <thead className="border-b border-slate-200 bg-slate-50">
-                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-[#1F4697]">
+                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-[#1d4ed8]">
                     <th className="px-3 py-3">Código</th>
                     <th className="px-3 py-3">Título</th>
                     <th className="px-3 py-3">Solicitante</th>
@@ -693,9 +757,9 @@ export default function TodosTicketsPage() {
                     <tr
                       key={ticket.idTicket}
                       onClick={() => router.push(`/tickets/${ticket.idTicket}`)}
-                      className="cursor-pointer border-b border-slate-100 align-top transition last:border-0 hover:bg-slate-50"
+                      className={`cursor-pointer border-b border-slate-100 align-top transition last:border-0 hover:bg-slate-50 ${claseFilaUrgente(ticket)}`}
                     >
-                      <td className="px-3 py-3 font-bold text-[#1F4697] break-words">
+                      <td className="px-3 py-3 font-bold text-[#1d4ed8] break-words">
                         {ticket.codigo}
                       </td>
 
@@ -726,8 +790,8 @@ export default function TodosTicketsPage() {
                       </td>
 
                       <td className="px-3 py-3 text-slate-700">
-                        <span className="block truncate">
-                          {ticket.prioridad?.nombre ?? '—'}
+                        <span className={`inline-block max-w-full truncate rounded px-1.5 py-0.5 text-xs font-semibold ${clasePrioridad(ticket)}`}>
+                          {esVencido(ticket) ? 'Vencido' : ticket.prioridad?.nombre ?? '—'}
                         </span>
                       </td>
 
@@ -741,7 +805,7 @@ export default function TodosTicketsPage() {
                         </span>
                       </td>
 
-                      <td className="px-3 py-3 text-xs text-[#61605E]">
+                      <td className="px-3 py-3 text-xs text-[#64748b]">
                         {formatearFechaCorta(ticket.fechaCreacion)}
                       </td>
 
@@ -752,7 +816,7 @@ export default function TodosTicketsPage() {
                             e.stopPropagation();
                             router.push(`/tickets/${ticket.idTicket}`);
                           }}
-                          className="rounded-lg bg-[#1F4697] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-900"
+                          className="rounded-lg bg-[#1d4ed8] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-900"
                         >
                           Ver
                         </button>
@@ -770,10 +834,10 @@ export default function TodosTicketsPage() {
                   type="button"
                   key={ticket.idTicket}
                   onClick={() => router.push(`/tickets/${ticket.idTicket}`)}
-                  className="block w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#1F4697]"
+                  className={`block w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#1d4ed8] ${claseFilaUrgente(ticket)}`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="font-bold text-[#1F4697]">{ticket.codigo}</span>
+                    <span className="font-bold text-[#1d4ed8]">{ticket.codigo}</span>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${claseEstado(
                         ticket.idEstado,
@@ -792,7 +856,7 @@ export default function TodosTicketsPage() {
                     <dt className="text-slate-500">Técnico</dt>
                     <dd className="truncate text-slate-700">{nombreVisible(ticket.tecnico) ?? 'Sin asignar'}</dd>
                     <dt className="text-slate-500">Prioridad</dt>
-                    <dd className="text-slate-700">{ticket.prioridad?.nombre ?? 'Sin prioridad'}</dd>
+                    <dd className={esUrgente(ticket) ? 'font-semibold text-red-700' : 'text-slate-700'}>{esVencido(ticket) ? 'Vencido (Urgente)' : ticket.prioridad?.nombre ?? 'Sin prioridad'}</dd>
                     <dt className="text-slate-500">Fecha</dt>
                     <dd className="text-slate-700">{formatearFechaCorta(ticket.fechaCreacion)}</dd>
                   </dl>
@@ -805,7 +869,7 @@ export default function TodosTicketsPage() {
                 aria-label="Paginación"
                 className="mt-4 flex flex-wrap items-center justify-between gap-3"
               >
-                <p className="text-sm text-[#61605E]">
+                <p className="text-sm text-[#64748b]">
                   Página <strong>{paginaActual}</strong> de{' '}
                   <strong>{totalPaginas}</strong>
                 </p>
@@ -815,7 +879,7 @@ export default function TodosTicketsPage() {
                     type="button"
                     onClick={() => setPagina(paginaActual - 1)}
                     disabled={paginaActual === 1}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1F4697] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1d4ed8] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     ‹ Anterior
                   </button>
@@ -833,8 +897,8 @@ export default function TodosTicketsPage() {
                         aria-current={n === paginaActual ? 'page' : undefined}
                         className={`min-w-[2.25rem] rounded-lg border px-3 py-2 text-sm font-semibold transition ${
                           n === paginaActual
-                            ? 'border-[#1F4697] bg-[#1F4697] text-white'
-                            : 'border-slate-300 bg-white text-[#1F4697] hover:bg-slate-50'
+                            ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white'
+                            : 'border-slate-300 bg-white text-[#1d4ed8] hover:bg-slate-50'
                         }`}
                       >
                         {n}
@@ -846,7 +910,7 @@ export default function TodosTicketsPage() {
                     type="button"
                     onClick={() => setPagina(paginaActual + 1)}
                     disabled={paginaActual === totalPaginas}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1F4697] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1d4ed8] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Siguiente ›
                   </button>

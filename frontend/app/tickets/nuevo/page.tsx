@@ -22,6 +22,7 @@ interface Perfil {
   usuario: string;
   idRol: number;
   rol: string;
+  correo?: string | null;
 }
 
 interface Categoria {
@@ -60,7 +61,8 @@ export default function NuevoTicketPage() {
   const [descripcion, setDescripcion] =
     useState('');
 
-  const [urgencia, setUrgencia] =
+  /* Correo de contacto: el del usuario, pero se puede cambiar. */
+  const [correo, setCorreo] =
     useState('');
 
   const [idCategoria, setIdCategoria] =
@@ -139,6 +141,8 @@ export default function NuevoTicketPage() {
         setPerfil(
           perfilNormalizado,
         );
+
+        setCorreo(perfilNormalizado.correo ?? '');
 
         /*
          * 2. Obtener únicamente
@@ -279,13 +283,18 @@ export default function NuevoTicketPage() {
     if (
       !titulo.trim() ||
       !descripcion.trim() ||
-      !urgencia ||
+      !correo.trim() ||
       !idCategoria
     ) {
       setMensaje(
         'Complete todos los campos del ticket.',
       );
 
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+      setMensaje('Escriba un correo válido.');
       return;
     }
 
@@ -321,7 +330,7 @@ export default function NuevoTicketPage() {
             descripcion:
               descripcion.trim(),
 
-            urgencia,
+            correo: correo.trim(),
 
             idCategoria:
               Number(idCategoria),
@@ -442,7 +451,7 @@ export default function NuevoTicketPage() {
 
       setTitulo('');
       setDescripcion('');
-      setUrgencia('');
+      setCorreo(perfil?.correo ?? '');
       setIdCategoria('');
       setClaveSelector((k) => k + 1);
       setArchivos([]);
@@ -463,8 +472,8 @@ export default function NuevoTicketPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-[#64748b]">
           Cargando...
         </p>
       </main>
@@ -482,15 +491,15 @@ export default function NuevoTicketPage() {
         {/* ENCABEZADO */}
 
         <div className="mb-8">
-          <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+          <p className="mb-1 text-sm font-semibold text-[#dc2626]">
             Registro de incidentes
           </p>
 
-          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+          <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
             Crear nuevo ticket
           </h1>
 
-          <p className="mt-2 text-[#61605E]">
+          <p className="mt-2 text-[#64748b]">
             Reporte un problema tecnológico para que
             pueda ser atendido por el Departamento de IT.
           </p>
@@ -504,17 +513,44 @@ export default function NuevoTicketPage() {
             onSubmit={crearTicket}
             className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
           >
-            <div className="h-1 bg-[#EC2328]" />
+            <div className="h-1 bg-[#dc2626]" />
 
             <div className="p-7">
               <div className="mb-6">
-                <h2 className="text-xl font-bold text-[#1F4697]">
+                <h2 className="text-xl font-bold text-[#1d4ed8]">
                   Información del incidente
                 </h2>
 
-                <p className="mt-1 text-sm text-[#61605E]">
+                <p className="mt-1 text-sm text-[#64748b]">
                   Complete la información necesaria para
                   registrar el ticket.
+                </p>
+              </div>
+
+              {/* CORREO DE CONTACTO */}
+
+              <div className="mb-5">
+                <label
+                  htmlFor="correo"
+                  className="mb-2 block text-sm font-semibold text-slate-700"
+                >
+                  Correo de contacto *
+                </label>
+
+                <input
+                  id="correo"
+                  type="email"
+                  value={correo}
+                  maxLength={150}
+                  onChange={(event) =>
+                    setCorreo(event.target.value)
+                  }
+                  placeholder="nombre@grupomaster.com.gt"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
+                />
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Aquí le llegarán los avisos del ticket. Puede usar otro correo.
                 </p>
               </div>
 
@@ -539,7 +575,7 @@ export default function NuevoTicketPage() {
                   }
                   maxLength={150}
                   placeholder="Ejemplo: Problema con impresora"
-                  className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
@@ -563,7 +599,7 @@ export default function NuevoTicketPage() {
                   }
                   rows={5}
                   placeholder="Explique detalladamente el problema que está presentando."
-                  className="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                  className="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
@@ -583,7 +619,7 @@ export default function NuevoTicketPage() {
                   multiple
                   accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx"
                   onChange={seleccionarArchivos}
-                  className="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-[#1F4697] hover:file:bg-blue-100"
+                  className="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-[#1d4ed8] hover:file:bg-blue-100"
                 />
 
                 <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -641,59 +677,6 @@ export default function NuevoTicketPage() {
               />
 
 
-              <div className="grid gap-5 md:grid-cols-2">
-
-                {/* URGENCIA */}
-
-                <div>
-                  <label
-                    htmlFor="urgencia"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Urgencia
-                  </label>
-
-                  <select
-                    id="urgencia"
-                    value={urgencia}
-                    onChange={(event) =>
-                      setUrgencia(
-                        event.target.value,
-                      )
-                    }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
-                  >
-                    <option value="">
-                      Seleccione la urgencia
-                    </option>
-
-                    <option value="Baja">
-                      Baja
-                    </option>
-
-                    <option value="Media">
-                      Media
-                    </option>
-
-                    <option value="Alta">
-                      Alta
-                    </option>
-                  </select>
-                </div>
-
-                {/* ESTADO INICIAL */}
-
-                <div>
-                  <p className="mb-2 block text-sm font-semibold text-slate-700">
-                    Estado inicial
-                  </p>
-
-                  <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 font-semibold text-[#1F4697]">
-                    Nuevo
-                  </div>
-                </div>
-              </div>
-
               {/* ERROR */}
 
               {mensaje && (
@@ -720,7 +703,7 @@ export default function NuevoTicketPage() {
                       '/tickets/mis-tickets',
                     )
                   }
-                  className="rounded-lg border border-[#1F4697] bg-white px-5 py-3 font-semibold text-[#1F4697] transition hover:bg-blue-50"
+                  className="rounded-lg border border-[#1d4ed8] bg-white px-5 py-3 font-semibold text-[#1d4ed8] transition hover:bg-blue-50"
                 >
                   Cancelar
                 </button>
@@ -731,7 +714,7 @@ export default function NuevoTicketPage() {
                     guardando ||
                     categorias.length === 0
                   }
-                  className="rounded-lg bg-[#EC2328] px-6 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+                  className="rounded-lg bg-[#dc2626] px-6 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
                 >
                   {guardando
                     ? 'Creando...'
@@ -745,31 +728,16 @@ export default function NuevoTicketPage() {
 
           <div className="space-y-5">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="mb-3 h-1 w-10 rounded-full bg-[#1F4697]" />
+              <div className="mb-3 h-1 w-10 rounded-full bg-[#1d4ed8]" />
 
-              <h3 className="font-bold text-[#1F4697]">
+              <h3 className="font-bold text-[#1d4ed8]">
                 Antes de enviar
               </h3>
 
-              <p className="mt-2 text-sm leading-6 text-[#61605E]">
+              <p className="mt-2 text-sm leading-6 text-[#64748b]">
                 Describa claramente el problema y seleccione
-                la categoría y la urgencia que mejor
-                correspondan.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="mb-3 h-1 w-10 rounded-full bg-[#EC2328]" />
-
-              <h3 className="font-bold text-[#1F4697]">
-                Flujo inicial
-              </h3>
-
-              <p className="mt-2 text-sm leading-6 text-[#61605E]">
-                El ticket será registrado en estado
-                <strong> Nuevo</strong>. Posteriormente un
-                Administrador o Supervisor podrá asignar
-                técnico y prioridad.
+                la categoría que mejor corresponda. La
+                prioridad se asigna según la categoría.
               </p>
             </div>
           </div>

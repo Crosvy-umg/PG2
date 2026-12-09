@@ -1,3 +1,4 @@
+import { Estado } from '../estados/entities/estado.entity';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -26,6 +27,7 @@ import { NotificacionesModule } from '../notificaciones/notificaciones.module';
       Ticket,
       AdjuntoTicket,
       Prioridad,
+      Estado,
       Categoria,
       User,
     ]),

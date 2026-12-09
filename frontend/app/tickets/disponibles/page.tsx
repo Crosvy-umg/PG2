@@ -331,7 +331,7 @@ export default function TicketsDisponiblesPage() {
   ) {
     switch (idEstado) {
       case 1:
-        return 'bg-blue-50 text-[#1F4697]';
+        return 'bg-blue-50 text-[#1d4ed8]';
 
       case 2:
         return 'bg-violet-50 text-violet-700';
@@ -343,8 +343,8 @@ export default function TicketsDisponiblesPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-[#64748b]">
           Cargando tickets disponibles...
         </p>
       </main>
@@ -361,15 +361,15 @@ export default function TicketsDisponiblesPage() {
       <section className="mx-auto w-full max-w-7xl min-w-0 px-6 py-8 lg:px-8">
 
         <div className="mb-8">
-          <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+          <p className="mb-1 text-sm font-semibold text-[#dc2626]">
             Atención técnica
           </p>
 
-          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+          <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
             Tickets disponibles
           </h1>
 
-          <p className="mt-2 text-[#61605E]">
+          <p className="mt-2 text-[#64748b]">
             Consulte los incidentes que aún
             no tienen técnico asignado y tome
             los que pueda atender.
@@ -389,13 +389,13 @@ export default function TicketsDisponiblesPage() {
         )}
 
         <div className="mb-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-3 h-1 w-10 rounded-full bg-[#1F4697]" />
+          <div className="mb-3 h-1 w-10 rounded-full bg-[#1d4ed8]" />
 
-          <p className="text-sm text-[#61605E]">
+          <p className="text-sm text-[#64748b]">
             Tickets disponibles
           </p>
 
-          <p className="mt-1 text-3xl font-bold text-[#1F4697]">
+          <p className="mt-1 text-3xl font-bold text-[#1d4ed8]">
             {tickets.length}
           </p>
         </div>
@@ -406,7 +406,7 @@ export default function TicketsDisponiblesPage() {
               No hay tickets disponibles
             </h2>
 
-            <p className="mt-2 text-sm text-[#61605E]">
+            <p className="mt-2 text-sm text-[#64748b]">
               Actualmente todos los tickets
               tienen un técnico asignado.
             </p>
@@ -425,7 +425,7 @@ export default function TicketsDisponiblesPage() {
 
                     <div className="min-w-0 flex-1">
                       <div className="mb-3 flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-[#1F4697]">
+                        <span className="font-bold text-[#1d4ed8]">
                           {
                             ticket.codigo
                           }
@@ -451,7 +451,7 @@ export default function TicketsDisponiblesPage() {
                         }
                       </h2>
 
-                      <p className="mt-2 text-sm leading-6 text-[#61605E]">
+                      <p className="mt-2 text-sm leading-6 text-[#64748b]">
                         {
                           ticket.descripcion
                         }
@@ -509,7 +509,7 @@ export default function TicketsDisponiblesPage() {
                             ticket,
                           )
                         }
-                        className="rounded-lg bg-[#1F4697] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#17366F] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-lg bg-[#1d4ed8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#17366F] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {ticketProcesando ===
                         ticket.idTicket

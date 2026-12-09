@@ -18,6 +18,8 @@ import {
   Ticket,
 } from '../tickets/entities/ticket.entity';
 
+import { Estado } from '../estados/entities/estado.entity';
+
 import {
   AuthModule,
 } from '../auth/auth.module';
@@ -26,6 +28,7 @@ import {
   imports: [
     TypeOrmModule.forFeature([
       Ticket,
+      Estado,
     ]),
     AuthModule,
   ],

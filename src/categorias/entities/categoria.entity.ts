@@ -54,4 +54,12 @@ export class Categoria {
 
   @Column({ type: 'int', default: 0 })
   orden: number;
+
+  /* Urgencia con la que entran los tickets (las subcategorías heredan). */
+  @Column({ type: 'int', nullable: true })
+  idPrioridad: number | null;
+
+  /* Técnico al que se autoasignan los tickets (las subcategorías heredan). */
+  @Column({ type: 'int', nullable: true })
+  idTecnico: number | null;
 }

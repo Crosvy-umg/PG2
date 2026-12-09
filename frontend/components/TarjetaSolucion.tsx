@@ -25,6 +25,8 @@ export interface Solucion {
   activo?: boolean;
   fechaActualizacion: string;
   usuario?: { id: number; usuario: string } | null;
+  idCarpeta?: number | null;
+  carpeta?: { idCarpeta: number; nombre: string; color?: string | null } | null;
 }
 
 export function tipoDocumento(mime: string, nombre: string) {
@@ -47,7 +49,8 @@ export function formatearTamano(bytes: number) {
 }
 
 export function rutaSolucion(s: Solucion) {
-  return [s.area?.nombre, s.categoria?.padre?.nombre, s.categoria?.nombre]
+  /* Las soluciones son solo de IT: no se repite el área. */
+  return [s.categoria?.padre?.nombre, s.categoria?.nombre]
     .filter(Boolean)
     .join(' › ');
 }
@@ -121,8 +124,11 @@ export default function TarjetaSolucion({
   compacta = false,
   acciones,
   accionVisor,
+  mostrarCarpeta = false,
 }: {
   solucion: Solucion;
+  /* Muestra en qué carpeta está (útil en resultados de búsqueda). */
+  mostrarCarpeta?: boolean;
   publico?: boolean;
   compacta?: boolean;
   acciones?: ReactNode;
@@ -158,7 +164,7 @@ export default function TarjetaSolucion({
             <button
               type="button"
               onClick={() => setAbierto(true)}
-              className={`text-left font-semibold text-slate-900 hover:text-[#1F4697] ${compacta ? 'text-sm' : ''}`}
+              className={`text-left font-semibold text-slate-900 hover:text-[#1d4ed8] ${compacta ? 'text-sm' : ''}`}
             >
               {solucion.titulo}
             </button>
@@ -168,11 +174,13 @@ export default function TarjetaSolucion({
             {solucion.activo === false && (
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">Archivada</span>
             )}
-            {solucion.publica === false && solucion.activo !== false && (
-              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">Solo {solucion.area?.nombre ?? 'el área'}</span>
-            )}
           </div>
-          <p className="mt-0.5 text-xs text-[#1F4697]">{rutaSolucion(solucion)}</p>
+          <p className="mt-0.5 text-xs text-[#1d4ed8]">
+            {mostrarCarpeta && solucion.carpeta && (
+              <span className="mr-1.5 font-semibold text-amber-700">📁 {solucion.carpeta.nombre} ·</span>
+            )}
+            {rutaSolucion(solucion)}
+          </p>
           {!compacta && solucion.descripcion && (
             <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{solucion.descripcion}</p>
           )}
@@ -187,7 +195,7 @@ export default function TarjetaSolucion({
           <button
             type="button"
             onClick={() => setAbierto(true)}
-            className="w-full rounded-lg bg-[#1F4697] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900 sm:w-auto"
+            className="w-full rounded-lg bg-[#1d4ed8] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900 sm:w-auto"
           >
             Ver documento
           </button>

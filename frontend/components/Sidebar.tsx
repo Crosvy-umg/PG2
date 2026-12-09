@@ -157,7 +157,7 @@ export default function Sidebar({
     { nombre: 'Inicio', ruta: '/dashboard', icono: 'inicio', visible: true, seccion: 'principal' },
     { nombre: 'Crear ticket', ruta: '/tickets/nuevo', icono: 'crear', visible: true, seccion: 'principal' },
     { nombre: 'Mis tickets', ruta: '/tickets/mis-tickets', icono: 'mis', visible: true, seccion: 'principal' },
-    { nombre: 'Soluciones', ruta: '/soluciones', icono: 'soluciones', visible: true, seccion: 'principal' },
+    { nombre: 'Soluciones', ruta: '/soluciones', icono: 'soluciones', visible: esAgente, seccion: 'soporte' },
     { nombre: 'Mis asignados', ruta: '/tickets/asignados', icono: 'asignados', visible: esAgente, seccion: 'soporte' },
     { nombre: 'Tickets disponibles', ruta: '/tickets/disponibles', icono: 'disponibles', visible: esAgente, seccion: 'soporte' },
     { nombre: 'Gestionar tickets', ruta: '/tickets/gestion', icono: 'gestion', visible: esAgente, seccion: 'soporte' },
@@ -231,7 +231,7 @@ export default function Sidebar({
             {!angosto && (
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900">Portal de Tickets</p>
-                <p className="truncate text-xs text-[#61605E]">Grupo Master</p>
+                <p className="truncate text-xs text-[#64748b]">Grupo Master</p>
               </div>
             )}
           </div>
@@ -278,8 +278,8 @@ export default function Sidebar({
                           angosto ? 'justify-center px-0 py-3' : 'px-3 py-2.5'
                         } ${
                           activo
-                            ? 'bg-[#1F4697] text-white shadow-sm'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-[#1F4697]'
+                            ? 'bg-[#1d4ed8] text-white shadow-sm'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-[#1d4ed8]'
                         }`}
                       >
                         <span className="shrink-0">
@@ -305,7 +305,7 @@ export default function Sidebar({
           {!angosto && (
             <div className="mb-3 rounded-xl bg-slate-50 px-4 py-3">
               <p className="text-xs text-slate-500">Rol actual</p>
-              <p className="mt-0.5 text-sm font-semibold text-[#1F4697]">{rol}</p>
+              <p className="mt-0.5 text-sm font-semibold text-[#1d4ed8]">{rol}</p>
             </div>
           )}
 

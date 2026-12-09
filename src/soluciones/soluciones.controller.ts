@@ -16,6 +16,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 
 import { FileInterceptor } from '@nestjs/platform-express';
 
@@ -28,8 +29,10 @@ import { resolve } from 'path';
 
 import { SolucionesService } from './soluciones.service';
 import {
+  CarpetaSolucionDto,
   CreateSolucionDto,
   ReemplazarDocumentoDto,
+  UpdateCarpetaSolucionDto,
   UpdateSolucionDto,
 } from './dto/solucion.dto';
 import { opcionesDocumentoSolucion } from './soluciones.config';
@@ -126,7 +129,8 @@ export class SolucionesController {
    * Los agentes pueden incluir las archivadas con ?todas=true.
    */
   @Get()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   listar(
     @Req() request: any,
     @Query('idArea') idArea?: string,
@@ -142,6 +146,42 @@ export class SolucionesController {
       lector: lectorDe(request),
     });
   }
+
+  /* ---------- Carpetas ---------- */
+
+  @Get('carpetas')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  listarCarpetas() {
+    return this.solucionesService.listarCarpetas();
+  }
+
+  @Post('carpetas')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  crearCarpeta(@Body() dto: CarpetaSolucionDto, @Req() request: any) {
+    return this.solucionesService.crearCarpeta(dto, Number(request.user.sub));
+  }
+
+  @Patch('carpetas/:idCarpeta')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
+  actualizarCarpeta(
+    @Param('idCarpeta', ParseIntPipe) idCarpeta: number,
+    @Body() dto: UpdateCarpetaSolucionDto,
+  ) {
+    return this.solucionesService.actualizarCarpeta(idCarpeta, dto);
+  }
+
+  /* Solo administradores y supervisores; las soluciones pasan a "Sin carpeta". */
+  @Delete('carpetas/:idCarpeta')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Supervisor', 'Administrador')
+  eliminarCarpeta(@Param('idCarpeta', ParseIntPipe) idCarpeta: number) {
+    return this.solucionesService.eliminarCarpeta(idCarpeta);
+  }
+
+  /* ---------- Soluciones ---------- */
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -188,7 +228,8 @@ export class SolucionesController {
   }
 
   @Get(':id/contenido')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   contenido(
     @Param('id', ParseIntPipe) idSolucion: number,
     @Req() request: any,
@@ -197,7 +238,8 @@ export class SolucionesController {
   }
 
   @Get(':id/archivo')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ROLES_AGENTE)
   async descargar(
     @Param('id', ParseIntPipe) idSolucion: number,
     @Req() request: any,
@@ -216,54 +258,19 @@ export class SolucionesController {
  */
 @Controller('publico/soluciones')
 export class SolucionesPublicoController {
-  constructor(private readonly solucionesService: SolucionesService) {}
-
+  /* Las soluciones solo las ve el personal de IT: el portal público no las muestra. */
   @Get()
-  async listar(
-    @Query('idArea') idArea?: string,
-    @Query('idCategoria') idCategoria?: string,
-    @Query('q') q?: string,
-  ) {
-    const lista = await this.solucionesService.listar({
-      idArea: numero(idArea),
-      idCategoria: numero(idCategoria),
-      q,
-      soloPublicas: true,
-    });
-
-    return lista.map((s) => ({
-      idSolucion: s.idSolucion,
-      titulo: s.titulo,
-      descripcion: s.descripcion,
-      area: s.area ? { idArea: s.area.idArea, nombre: s.area.nombre } : null,
-      categoria: s.categoria
-        ? {
-            idCategoria: s.categoria.idCategoria,
-            nombre: s.categoria.nombre,
-            padre: s.categoria.padre ? { nombre: s.categoria.padre.nombre } : null,
-          }
-        : null,
-      origen: s.origen,
-      nombreOriginal: s.nombreOriginal,
-      tipoMime: s.tipoMime,
-      tamano: s.tamano,
-      descargas: s.descargas,
-      fechaActualizacion: s.fechaActualizacion,
-    }));
+  listar() {
+    return [];
   }
 
   @Get(':id/contenido')
-  contenido(@Param('id', ParseIntPipe) idSolucion: number) {
-    return this.solucionesService.contenido(idSolucion, null);
+  contenido() {
+    throw new NotFoundException('Las soluciones solo están disponibles para el personal de IT');
   }
 
   @Get(':id/archivo')
-  async descargar(
-    @Param('id', ParseIntPipe) idSolucion: number,
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    const datos = await this.solucionesService.archivo(idSolucion, null);
-    return enviarArchivo(datos, request, response);
+  descargar() {
+    throw new NotFoundException('Las soluciones solo están disponibles para el personal de IT');
   }
 }

@@ -4,7 +4,13 @@ import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { existsSync, mkdirSync } from 'fs';
 
-export const CARPETA_ADJUNTOS = './uploads/tickets';
+/*
+ * Carpeta de los archivos adjuntos de los tickets.
+ * ADJUNTOS_CARPETA en el .env la cambia; por defecto C:\FOTOS\DEPOSITOS.
+ * Los archivos se guardan con el prefijo TICKET_ para distinguirlos.
+ */
+export const CARPETA_ADJUNTOS =
+  process.env.ADJUNTOS_CARPETA?.trim() || 'C:/FOTOS/DEPOSITOS';
 
 if (!existsSync(CARPETA_ADJUNTOS)) {
   mkdirSync(CARPETA_ADJUNTOS, { recursive: true });
@@ -35,7 +41,7 @@ export const opcionesAdjuntos: MulterOptions = {
       const extension = extname(file.originalname).toLowerCase();
       callback(
         null,
-        `${Date.now()}-${Math.round(Math.random() * 1000000000)}${extension}`,
+        `TICKET_${Date.now()}-${Math.round(Math.random() * 1000000000)}${extension}`,
       );
     },
   }),

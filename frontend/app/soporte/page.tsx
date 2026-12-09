@@ -160,7 +160,7 @@ export default function SoportePublicoPage() {
   }
 
   const claseCampo =
-    'w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100';
+    'w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100';
 
   return (
     <main className="min-h-screen bg-slate-100">
@@ -175,9 +175,6 @@ export default function SoportePublicoPage() {
             priority
           />
           <nav className="flex items-center gap-4 text-sm font-semibold">
-            <Link href="/soporte/soluciones" className="text-[#1F4697] hover:underline">
-              Soluciones
-            </Link>
             <Link href="/" className="text-slate-600 hover:underline">
               Iniciar sesión
             </Link>
@@ -187,13 +184,13 @@ export default function SoportePublicoPage() {
       </header>
 
       <section className="mx-auto max-w-3xl px-4 py-8">
-        <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+        <p className="mb-1 text-sm font-semibold text-[#dc2626]">
           Portal de Tickets
         </p>
-        <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+        <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
           Nuevo ticket de soporte
         </h1>
-        <p className="mt-2 text-[#61605E]">
+        <p className="mt-2 text-[#64748b]">
           Describa su problema. Le enviaremos el número de ticket a su correo y
           le avisaremos cuando sea asignado, resuelto o cerrado.
         </p>
@@ -204,8 +201,8 @@ export default function SoportePublicoPage() {
             <h2 className="text-xl font-bold text-slate-900">
               Ticket registrado
             </h2>
-            <p className="mt-4 text-sm text-[#61605E]">Su número de ticket es</p>
-            <p className="mt-1 text-4xl font-bold tracking-wide text-[#1F4697]">
+            <p className="mt-4 text-sm text-[#64748b]">Su número de ticket es</p>
+            <p className="mt-1 text-4xl font-bold tracking-wide text-[#1d4ed8]">
               {resultado.codigo}
             </p>
             <p className="mt-4 text-sm leading-6 text-slate-700">
@@ -216,7 +213,7 @@ export default function SoportePublicoPage() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <a
                 href={resultado.enlaceSeguimiento}
-                className="rounded-lg bg-[#1F4697] px-4 py-3 text-center font-semibold text-white transition hover:bg-blue-900"
+                className="rounded-lg bg-[#1d4ed8] px-4 py-3 text-center font-semibold text-white transition hover:bg-blue-900"
               >
                 Ver seguimiento
               </a>
@@ -319,11 +316,11 @@ export default function SoportePublicoPage() {
                 onClick={() => inputArchivos.current?.click()}
                 className={`cursor-pointer rounded-lg border-2 border-dashed px-4 py-6 text-center text-sm transition ${
                   arrastrando
-                    ? 'border-[#1F4697] bg-blue-50'
-                    : 'border-slate-300 bg-slate-50 hover:border-[#1F4697]'
+                    ? 'border-[#1d4ed8] bg-blue-50'
+                    : 'border-slate-300 bg-slate-50 hover:border-[#1d4ed8]'
                 }`}
               >
-                <p className="font-semibold text-[#1F4697]">
+                <p className="font-semibold text-[#1d4ed8]">
                   Haga clic o arrastre archivos aquí
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
@@ -376,7 +373,7 @@ export default function SoportePublicoPage() {
             <button
               type="submit"
               disabled={enviando}
-              className="w-full rounded-lg bg-[#EC2328] px-4 py-3.5 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg bg-[#dc2626] px-4 py-3.5 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {enviando ? 'Enviando...' : 'Enviar ticket'}
             </button>

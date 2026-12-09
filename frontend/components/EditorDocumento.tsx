@@ -63,7 +63,7 @@ function Boton({
       aria-pressed={activo}
       disabled={deshabilitado}
       className={`flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md px-1.5 text-sm transition disabled:opacity-40 ${
-        activo ? 'bg-[#1F4697] text-white' : 'text-slate-700 hover:bg-slate-200'
+        activo ? 'bg-[#1d4ed8] text-white' : 'text-slate-700 hover:bg-slate-200'
       }`}
     >
       {children}

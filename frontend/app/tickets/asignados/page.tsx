@@ -8,8 +8,10 @@ import {
 import { useRouter } from 'next/navigation';
 
 import AppShell from '../../../components/AppShell';
+import Paginacion, { paginar } from '../../../components/Paginacion';
 import { nombreSesion } from '../../../lib/nombreVisible';
 
+import { claseFilaUrgente } from '../../../lib/urgencia';
 interface Perfil {
   sub: number;
   usuario: string;
@@ -34,6 +36,10 @@ interface Ticket {
     nivel: number;
   } | null;
 
+  idEstado: number;
+  fechaEscalado?: string | null;
+  inicioPausa?: string | null;
+
   estado: {
     idEstado: number;
     nombre: string;
@@ -54,6 +60,9 @@ export default function TicketsAsignadosPage() {
 
   const [mensaje, setMensaje] =
     useState('');
+
+  const [pagina, setPagina] =
+    useState(1);
 
   useEffect(() => {
     async function cargarDatos() {
@@ -194,7 +203,7 @@ export default function TicketsAsignadosPage() {
   ) {
     switch (idEstado) {
       case 1:
-        return 'bg-blue-50 text-[#1F4697]';
+        return 'bg-blue-50 text-[#1d4ed8]';
 
       case 2:
         return 'bg-violet-50 text-violet-700';
@@ -227,7 +236,10 @@ export default function TicketsAsignadosPage() {
         return 'bg-amber-50 text-amber-700';
 
       case 3:
-        return 'bg-red-50 text-[#EC2328]';
+        return 'bg-red-50 text-[#dc2626]';
+
+      case 4:
+        return 'bg-red-600 text-white';
 
       default:
         return 'bg-slate-100 text-slate-700';
@@ -236,8 +248,8 @@ export default function TicketsAsignadosPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-[#64748b]">
           Cargando tickets...
         </p>
       </main>
@@ -254,6 +266,11 @@ export default function TicketsAsignadosPage() {
         ticket.estado.idEstado !== 6,
     ).length;
 
+  const paginaT = paginar(
+    tickets,
+    pagina,
+  );
+
   const ticketsCerrados =
     tickets.filter(
       (ticket) =>
@@ -266,15 +283,15 @@ export default function TicketsAsignadosPage() {
 
         {/* ENCABEZADO */}
         <div className="mb-8">
-          <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+          <p className="mb-1 text-sm font-semibold text-[#dc2626]">
             Atención técnica
           </p>
 
-          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+          <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
             Mis tickets asignados
           </h1>
 
-          <p className="mt-2 text-[#61605E]">
+          <p className="mt-2 text-[#64748b]">
             Consulte los incidentes que han
             sido asignados a su usuario y
             gestione su atención.
@@ -291,25 +308,25 @@ export default function TicketsAsignadosPage() {
         {/* RESUMEN */}
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-3 h-1 w-10 rounded-full bg-[#1F4697]" />
+            <div className="mb-3 h-1 w-10 rounded-full bg-[#1d4ed8]" />
 
-            <p className="text-sm text-[#61605E]">
+            <p className="text-sm text-[#64748b]">
               Total asignados
             </p>
 
-            <p className="mt-1 text-3xl font-bold text-[#1F4697]">
+            <p className="mt-1 text-3xl font-bold text-[#1d4ed8]">
               {tickets.length}
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-3 h-1 w-10 rounded-full bg-[#EC2328]" />
+            <div className="mb-3 h-1 w-10 rounded-full bg-[#dc2626]" />
 
-            <p className="text-sm text-[#61605E]">
+            <p className="text-sm text-[#64748b]">
               En seguimiento
             </p>
 
-            <p className="mt-1 text-3xl font-bold text-[#EC2328]">
+            <p className="mt-1 text-3xl font-bold text-[#dc2626]">
               {ticketsActivos}
             </p>
           </div>
@@ -317,7 +334,7 @@ export default function TicketsAsignadosPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-3 h-1 w-10 rounded-full bg-green-500" />
 
-            <p className="text-sm text-[#61605E]">
+            <p className="text-sm text-[#64748b]">
               Cerrados
             </p>
 
@@ -330,11 +347,11 @@ export default function TicketsAsignadosPage() {
         {/* LISTADO */}
         <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[#1F4697]">
+            <h2 className="text-xl font-bold text-[#1d4ed8]">
               Incidentes asignados
             </h2>
 
-            <p className="mt-1 text-sm text-[#61605E]">
+            <p className="mt-1 text-sm text-[#64748b]">
               Tickets asignados al técnico{' '}
               <strong>
                 {nombreSesion() ?? perfil.usuario}
@@ -343,11 +360,11 @@ export default function TicketsAsignadosPage() {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-2 shadow-sm">
-            <p className="text-xs text-[#61605E]">
+            <p className="text-xs text-[#64748b]">
               Registros
             </p>
 
-            <p className="text-xl font-bold text-[#1F4697]">
+            <p className="text-xl font-bold text-[#1d4ed8]">
               {tickets.length}
             </p>
           </div>
@@ -355,13 +372,13 @@ export default function TicketsAsignadosPage() {
 
         {tickets.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-            <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-[#1F4697]" />
+            <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-[#1d4ed8]" />
 
-            <p className="font-semibold text-[#1F4697]">
+            <p className="font-semibold text-[#1d4ed8]">
               No tiene tickets asignados.
             </p>
 
-            <p className="mt-2 text-sm text-[#61605E]">
+            <p className="mt-2 text-sm text-[#64748b]">
               Cuando un Administrador o
               Supervisor le asigne un incidente,
               aparecerá en este listado.
@@ -372,43 +389,43 @@ export default function TicketsAsignadosPage() {
             <table className="w-full table-fixed">
               <thead className="border-b border-slate-200 bg-slate-50">
                 <tr>
-                  <th className="w-[9%] px-3 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                  <th className="w-[9%] px-3 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                     Código
                   </th>
 
-                  <th className="w-[36%] px-3 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                  <th className="w-[36%] px-3 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                     Título
                   </th>
 
-                  <th className="w-[12%] px-3 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                  <th className="w-[12%] px-3 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                     Prioridad
                   </th>
 
-                  <th className="w-[13%] px-3 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                  <th className="w-[13%] px-3 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                     Estado
                   </th>
 
-                  <th className="w-[18%] px-3 py-4 text-left text-sm font-semibold text-[#1F4697]">
+                  <th className="w-[18%] px-3 py-4 text-left text-sm font-semibold text-[#1d4ed8]">
                     Fecha
                   </th>
 
-                  <th className="w-[12%] px-3 py-4 text-center text-sm font-semibold text-[#1F4697]">
+                  <th className="w-[12%] px-3 py-4 text-center text-sm font-semibold text-[#1d4ed8]">
                     Acciones
                   </th>
                 </tr>
               </thead>
 
               <tbody>
-                {tickets.map(
+                {paginaT.items.map(
                   (ticket) => (
                     <tr
                       key={
                         ticket.idTicket
                       }
-                      className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0"
+                      className={`border-b border-slate-100 transition hover:bg-slate-50 last:border-0 ${claseFilaUrgente(ticket)}`}
                     >
                       {/* CÓDIGO */}
-                      <td className="px-3 py-4 align-top font-bold text-[#1F4697]">
+                      <td className="px-3 py-4 align-top font-bold text-[#1d4ed8]">
                         {ticket.codigo}
                       </td>
 
@@ -424,7 +441,7 @@ export default function TicketsAsignadosPage() {
                         </p>
 
                         <p
-                          className="mt-1 truncate text-xs text-[#61605E]"
+                          className="mt-1 truncate text-xs text-[#64748b]"
                           title={
                             ticket.descripcion
                           }
@@ -465,7 +482,7 @@ export default function TicketsAsignadosPage() {
                       </td>
 
                       {/* FECHA */}
-                      <td className="px-3 py-4 align-top text-xs leading-5 text-[#61605E]">
+                      <td className="px-3 py-4 align-top text-xs leading-5 text-[#64748b]">
                         {formatearFecha(
                           ticket.fechaCreacion,
                         )}
@@ -480,7 +497,7 @@ export default function TicketsAsignadosPage() {
                               `/tickets/${ticket.idTicket}`,
                             )
                           }
-                          className="rounded-lg bg-[#1F4697] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900"
+                          className="rounded-lg bg-[#1d4ed8] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900"
                         >
                           Ver detalle
                         </button>
@@ -492,6 +509,12 @@ export default function TicketsAsignadosPage() {
             </table>
           </div>
         )}
+
+        <Paginacion
+          paginaActual={paginaT.paginaActual}
+          totalPaginas={paginaT.totalPaginas}
+          onCambiar={setPagina}
+        />
       </section>
     </AppShell>
   );

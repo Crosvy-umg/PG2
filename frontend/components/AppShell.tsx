@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import { nombreSesion } from '../lib/nombreVisible';
+import { enModo360 } from '../lib/modo360';
+import NavegacionModo360 from './NavegacionModo360';
 
 interface Perfil {
   sub: number;
@@ -46,9 +48,11 @@ export default function AppShell({ perfil, children }: AppShellProps) {
 
   const [estadoMenu, setEstadoMenu] = useState<EstadoMenu>('abierto');
   const [abiertoMovil, setAbiertoMovil] = useState(false);
+  const [modo360, setModo360] = useState(false);
 
   useEffect(() => {
     setEstadoMenu(leerEstado());
+    setModo360(enModo360());
   }, []);
 
   function cambiar(estado: EstadoMenu) {
@@ -74,8 +78,22 @@ export default function AppShell({ perfil, children }: AppShellProps) {
     router.replace('/');
   }
 
+  /*
+   * Dentro de Comercial 360: sin barra lateral ni barra superior (360 ya
+   * tiene menú, usuario y cierre de sesión). El personal de soporte
+   * conserva una barra compacta con sus pantallas de trabajo.
+   */
+  if (modo360) {
+    return (
+      <div className="min-h-screen w-full max-w-full bg-[#f4f6f9]">
+        <NavegacionModo360 rol={perfil.rol} idRol={perfil.idRol} />
+        <main className="min-w-0 max-w-full overflow-x-hidden">{children}</main>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen w-full max-w-full bg-[#F5F6F8]">
+    <div className="flex min-h-screen w-full max-w-full bg-[#f4f6f9]">
       <Sidebar
         rol={perfil.rol}
         idRol={perfil.idRol}

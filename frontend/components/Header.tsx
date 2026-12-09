@@ -338,7 +338,7 @@ export default function Header({
               onClick={onAlternarMenu}
               aria-label={menuVisible ? 'Ocultar menú' : 'Mostrar menú'}
               title={menuVisible ? 'Ocultar menú' : 'Mostrar menú'}
-              className="-ml-2 rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1F4697]"
+              className="-ml-2 rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1d4ed8]"
             >
               <svg
                 width="22"
@@ -385,7 +385,7 @@ export default function Header({
               onClick={
                 alternarNotificaciones
               }
-              className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:border-[#1F4697] hover:text-[#1F4697]"
+              className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:border-[#1d4ed8] hover:text-[#1d4ed8]"
               aria-label="Notificaciones"
               title="Notificaciones"
             >
@@ -405,7 +405,7 @@ export default function Header({
               </svg>
 
               {noLeidas > 0 && (
-                <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#EC2328] px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#dc2626] px-1 text-[10px] font-bold text-white">
                   {noLeidas > 99
                     ? '99+'
                     : noLeidas}
@@ -417,7 +417,7 @@ export default function Header({
               <div className="fixed inset-x-3 top-[68px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[360px]">
                 <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                   <div>
-                    <p className="font-semibold text-[#1F4697]">
+                    <p className="font-semibold text-[#1d4ed8]">
                       Notificaciones
                     </p>
 
@@ -434,7 +434,7 @@ export default function Header({
                       onClick={
                         marcarTodasComoLeidas
                       }
-                      className="text-xs font-semibold text-[#1F4697] transition hover:text-[#EC2328]"
+                      className="text-xs font-semibold text-[#1d4ed8] transition hover:text-[#dc2626]"
                     >
                       Marcar todas
                     </button>
@@ -511,7 +511,7 @@ export default function Header({
                             <div
                               className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
                                 !notificacion.leida
-                                  ? 'bg-[#EC2328]'
+                                  ? 'bg-[#dc2626]'
                                   : 'bg-slate-300'
                               }`}
                             />
@@ -531,7 +531,7 @@ export default function Header({
                                 </p>
 
                                 {!notificacion.leida && (
-                                  <span className="shrink-0 rounded-full bg-[#EC2328] px-2 py-0.5 text-[10px] font-bold text-white">
+                                  <span className="shrink-0 rounded-full bg-[#dc2626] px-2 py-0.5 text-[10px] font-bold text-white">
                                     Nueva
                                   </span>
                                 )}
@@ -551,7 +551,7 @@ export default function Header({
                                 </p>
 
                                 {notificacion.idTicket && (
-                                  <span className="text-[11px] font-semibold text-[#1F4697]">
+                                  <span className="text-[11px] font-semibold text-[#1d4ed8]">
                                     Ver ticket
                                   </span>
                                 )}
@@ -580,7 +580,7 @@ export default function Header({
           <button
             type="button"
             onClick={onCerrarSesion}
-            className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 transition hover:border-[#EC2328] hover:text-[#EC2328] sm:px-4"
+            className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 transition hover:border-[#dc2626] hover:text-[#dc2626] sm:px-4"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
           >

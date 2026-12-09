@@ -1,4 +1,5 @@
 import {
+  IsEmail,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -23,10 +24,17 @@ export class CreateTicketDto {
   @MaxLength(50)
   impacto?: string;
 
+  /* La urgencia la define la categoría; se conserva por compatibilidad. */
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(50)
-  urgencia: string;
+  urgencia?: string;
+
+  /* Correo de contacto del ticket (puede ser distinto al del usuario). */
+  @IsOptional()
+  @IsEmail({}, { message: 'El correo no es válido' })
+  @MaxLength(150)
+  correo?: string;
 
   @IsInt()
   @Min(1)

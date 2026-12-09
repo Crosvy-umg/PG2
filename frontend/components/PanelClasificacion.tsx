@@ -84,11 +84,11 @@ export default function PanelClasificacion({
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="mb-4 h-1 w-10 rounded-full bg-[#EC2328]" />
+      <div className="mb-4 h-1 w-10 rounded-full bg-[#dc2626]" />
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#1F4697]">Clasificación</h2>
+          <h2 className="text-lg font-bold text-[#1d4ed8]">Clasificación</h2>
           <p className="mt-1 text-sm text-slate-800">{rutaActual}</p>
         </div>
 
@@ -106,7 +106,7 @@ export default function PanelClasificacion({
       {abierto && (
         <div className="mt-4">
           {arbol.length === 0 ? (
-            <p className="text-sm text-[#61605E]">Cargando áreas...</p>
+            <p className="text-sm text-[#64748b]">Cargando áreas...</p>
           ) : (
             <SelectorCategoria
               compacto
@@ -123,7 +123,7 @@ export default function PanelClasificacion({
               disabled={
                 guardando || !idCategoria || idCategoria === idCategoriaActual
               }
-              className="flex-1 rounded-lg bg-[#1F4697] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+              className="flex-1 rounded-lg bg-[#1d4ed8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
               {guardando ? 'Guardando...' : 'Mover ticket'}
             </button>

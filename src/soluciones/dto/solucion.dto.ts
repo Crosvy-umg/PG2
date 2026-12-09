@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  Matches,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -48,6 +49,12 @@ export class CreateSolucionDto {
   idCategoria?: number | null;
 
   @IsOptional()
+  @Transform(aNumeroONull)
+  @IsInt()
+  @Min(1)
+  idCarpeta?: number | null;
+
+  @IsOptional()
   @Transform(aBooleano)
   @IsBoolean()
   publica?: boolean;
@@ -88,6 +95,12 @@ export class ReemplazarDocumentoDto {
   idCategoria?: number | null;
 
   @IsOptional()
+  @Transform(aNumeroONull)
+  @IsInt()
+  @Min(1)
+  idCarpeta?: number | null;
+
+  @IsOptional()
   @Transform(aBooleano)
   @IsBoolean()
   publica?: boolean;
@@ -123,6 +136,12 @@ export class UpdateSolucionDto {
   idCategoria?: number | null;
 
   @IsOptional()
+  @Transform(aNumeroONull)
+  @IsInt()
+  @Min(1)
+  idCarpeta?: number | null;
+
+  @IsOptional()
   @Transform(aBooleano)
   @IsBoolean()
   publica?: boolean;
@@ -131,4 +150,37 @@ export class UpdateSolucionDto {
   @Transform(aBooleano)
   @IsBoolean()
   activo?: boolean;
+}
+
+export class CarpetaSolucionDto {
+  @IsString()
+  @IsNotEmpty({ message: 'El nombre de la carpeta es obligatorio' })
+  @MaxLength(100)
+  nombre: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  descripcion?: string;
+
+  @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color inválido' })
+  color?: string;
+}
+
+export class UpdateCarpetaSolucionDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  nombre?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  descripcion?: string;
+
+  @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color inválido' })
+  color?: string;
 }

@@ -343,7 +343,7 @@ export async function htmlAPdf(titulo: string, html: string, descripcion?: strin
 
   const tituloEl = document.createElement('h1');
   tituloEl.textContent = titulo;
-  tituloEl.style.cssText = 'font-size:26px;font-weight:700;color:#1f4697;margin:0 0 8px;line-height:1.25;';
+  tituloEl.style.cssText = 'font-size:26px;font-weight:700;color:#1d4ed8;margin:0 0 8px;line-height:1.25;';
   contenedor.appendChild(tituloEl);
 
   if (descripcion) {

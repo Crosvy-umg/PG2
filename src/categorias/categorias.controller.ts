@@ -1,3 +1,4 @@
+import { UpdateCategoriaReglasDto } from './dto/update-categoria-reglas.dto';
 import {
   Body,
   Controller,
@@ -80,6 +81,16 @@ export class CategoriasController {
   @UseGuards(JwtAuthGuard)
   findAll() {
     return this.categoriasService.findAll();
+  }
+
+  @Patch(':id/reglas')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  actualizarReglas(
+    @Param('id', ParseIntPipe) idCategoria: number,
+    @Body() dto: UpdateCategoriaReglasDto,
+  ) {
+    return this.categoriasService.actualizarReglas(idCategoria, dto);
   }
 
   @Patch(':id/estado')

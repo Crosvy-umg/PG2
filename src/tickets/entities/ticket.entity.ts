@@ -186,6 +186,18 @@ export class Ticket {
   @JoinColumn({ name: 'idEstado' })
   estado: Estado;
 
+  /* Minutos hábiles que el ticket pasó en estados de espera. */
+  @Column({ type: 'int', default: 0 })
+  minutosPausa: number;
+
+  /* Inicio de la espera actual (null si no está en espera). */
+  @Column({ type: 'datetime', nullable: true })
+  inicioPausa: Date | null;
+
+  /* Cuándo pasó a Urgente por exceder el tiempo hábil. */
+  @Column({ type: 'datetime', nullable: true })
+  fechaEscalado: Date | null;
+
   @OneToMany(
     () => AdjuntoTicket,
     (adjunto) => adjunto.ticket,

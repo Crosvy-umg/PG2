@@ -1,7 +1,6 @@
 'use client';
 
 import { useConfirmacion } from './DialogoConfirmacion';
-import SelectorAlcance from './SelectorAlcance';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
@@ -59,8 +58,11 @@ export default function CreadorSolucion({
   existente,
   onGuardado,
   onCancelar,
+  idCarpeta = null,
 }: {
   arbol: NodoArea[];
+  /* Carpeta donde se guarda un documento nuevo. */
+  idCarpeta?: number | null;
   /* Documento creado en el editor que se quiere modificar. */
   existente?: Solucion | null;
   onGuardado: (mensaje: string) => void | Promise<void>;
@@ -72,7 +74,13 @@ export default function CreadorSolucion({
 
   const [titulo, setTitulo] = useState(existente?.titulo ?? '');
   const [descripcion, setDescripcion] = useState(existente?.descripcion ?? '');
+  /* Las soluciones son de IT: el área se toma sola. */
   const [idArea, setIdArea] = useState(existente?.area ? String(existente.area.idArea) : '');
+  useEffect(() => {
+    if (idArea || !arbol.length) return;
+    const it = arbol.find((a) => /^(it|tecnolog|inform)/i.test(a.nombre.trim())) ?? arbol[0];
+    setIdArea(String(it.idArea));
+  }, [arbol, idArea]);
   const [idCategoria, setIdCategoria] = useState(existente?.categoria ? String(existente.categoria.idCategoria) : '');
   const [publica, setPublica] = useState(existente?.publica ?? true);
   const [htmlInicial, setHtmlInicial] = useState<string | null>(editando ? null : '');
@@ -181,6 +189,7 @@ export default function CreadorSolucion({
       datos.append('idCategoria', idCategoria || '');
       datos.append('publica', String(publica));
       datos.append('contenidoHtml', html);
+      if (!editando && idCarpeta) datos.append('idCarpeta', String(idCarpeta));
       datos.append('archivo', new File([blob], nombre, { type: tipo }));
 
       const token = localStorage.getItem('access_token');
@@ -244,10 +253,10 @@ export default function CreadorSolucion({
 
   const area = arbol.find((a) => String(a.idArea) === idArea);
   const campo =
-    'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100';
+    'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100';
   const boton = (principal: boolean) =>
     `rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-      principal ? 'bg-[#1F4697] text-white shadow-sm hover:bg-blue-900' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+      principal ? 'bg-[#1d4ed8] text-white shadow-sm hover:bg-blue-900' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
     }`;
 
   return (
@@ -275,7 +284,7 @@ export default function CreadorSolucion({
       </div>
 
       {avisoBorrador && !editando && (
-        <p className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-[#1F4697]">{avisoBorrador}</p>
+        <p className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-[#1d4ed8]">{avisoBorrador}</p>
       )}
 
       <div className="grid gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-4">
@@ -283,39 +292,18 @@ export default function CreadorSolucion({
           <label htmlFor="tituloDoc" className="mb-1.5 block text-sm font-semibold text-slate-700">Título *</label>
           <input id="tituloDoc" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={150} placeholder="Ej. Cómo configurar la impresora de tienda" className={campo} />
         </div>
-        <div>
-          <label htmlFor="areaDoc" className="mb-1.5 block text-sm font-semibold text-slate-700">Área *</label>
-          <select
-            id="areaDoc"
-            value={idArea}
-            onChange={(e) => {
-              setIdArea(e.target.value);
-              setIdCategoria('');
-            }}
-            className={campo}
-          >
-            <option value="">Seleccione</option>
-            {arbol.map((a) => (
-              <option key={a.idArea} value={a.idArea}>{a.nombre}</option>
-            ))}
-          </select>
-        </div>
-        <div>
+        <div className="lg:col-span-2">
           <label htmlFor="catDoc" className="mb-1.5 block text-sm font-semibold text-slate-700">Categoría</label>
           <select id="catDoc" value={idCategoria} onChange={(e) => setIdCategoria(e.target.value)} disabled={!area} className={`${campo} disabled:bg-slate-100`}>
-            <option value="">Toda el área</option>
+            <option value="">General</option>
             {opcionesCategoria(area).map((o) => (
               <option key={o.id} value={o.id}>{o.nombre}</option>
             ))}
           </select>
         </div>
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-4">
           <label htmlFor="descDoc" className="mb-1.5 block text-sm font-semibold text-slate-700">Resumen</label>
           <input id="descDoc" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={300} placeholder="¿Qué problema resuelve?" className={campo} />
-        </div>
-        <div className="lg:col-span-4">
-          <p className="mb-1.5 text-sm font-semibold text-slate-700">¿Con quién se comparte?</p>
-          <SelectorAlcance publica={publica} onChange={setPublica} nombreArea={area?.nombre} compacto />
         </div>
       </div>
 
@@ -347,7 +335,7 @@ export default function CreadorSolucion({
             type="button"
             onClick={() => guardar('pdf')}
             disabled={!!ocupado}
-            className="rounded-xl bg-[#EC2328] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[#dc2626] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {ocupado === 'guardar-pdf' ? 'Guardando…' : 'Guardar como PDF'}
           </button>

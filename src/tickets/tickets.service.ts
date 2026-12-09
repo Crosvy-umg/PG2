@@ -27,6 +27,13 @@ import { Prioridad } from '../prioridades/entities/prioridad.entity';
 
 import { Categoria } from '../categorias/entities/categoria.entity';
 
+import { Estado } from '../estados/entities/estado.entity';
+
+import {
+  MINUTOS_HABILES_MAXIMOS,
+  minutosHabiles,
+} from '../common/horario-habil';
+
 import { User } from '../users/entities/user.entity';
 
 import { BitacoraService } from '../bitacora/bitacora.service';
@@ -48,7 +55,6 @@ import {
 import {
   DIAS_CIERRE_AUTOMATICO,
   ESTADO,
-  ESTADOS_ABIERTOS,
   IDS_ROLES_AGENTE,
   NOMBRE_ESTADO,
   ROL,
@@ -69,6 +75,9 @@ export class TicketsService {
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+
+    @InjectRepository(Estado)
+    private readonly estadoRepository: Repository<Estado>,
 
     private readonly bitacoraService: BitacoraService,
 
@@ -93,8 +102,140 @@ export class TicketsService {
    * Utilidades
    * ------------------------------------------------------------------ */
 
+  /*
+   * Estados de la tabla `estados` (se pueden crear, renombrar o eliminar
+   * desde la administración). Se guardan 30 s en memoria.
+   */
+  private cacheEstados: { datos: Estado[]; hasta: number } | null = null;
+
+  private async estados(): Promise<Estado[]> {
+    if (this.cacheEstados && this.cacheEstados.hasta > Date.now()) {
+      return this.cacheEstados.datos;
+    }
+    const datos = await this.estadoRepository.find({ order: { orden: 'ASC', idEstado: 'ASC' } });
+    this.cacheEstados = { datos, hasta: Date.now() + 30 * 1000 };
+    return datos;
+  }
+
+  /* Abiertos: todos menos Resuelto y Cerrado (incluye los de espera). */
+  private async idsAbiertos(): Promise<number[]> {
+    return (await this.estados())
+      .map((e) => e.idEstado)
+      .filter((id) => id !== ESTADO.RESUELTO && id !== ESTADO.CERRADO);
+  }
+
+  private async esAbierto(idEstado: number) {
+    return (await this.idsAbiertos()).includes(idEstado);
+  }
+
+  private async esPausa(idEstado: number) {
+    return !!(await this.estados()).find((e) => e.idEstado === idEstado)?.pausaSla;
+  }
+
   private nombreEstado(idEstado: number): string {
-    return NOMBRE_ESTADO[idEstado] ?? `ID ${idEstado}`;
+    return (
+      this.cacheEstados?.datos.find((e) => e.idEstado === idEstado)?.nombre ??
+      NOMBRE_ESTADO[idEstado] ??
+      `ID ${idEstado}`
+    );
+  }
+
+  /*
+   * Campos de pausa al cambiar de estado: al entrar a un estado de espera
+   * se marca el inicio; al salir se suman los minutos hábiles esperados.
+   */
+  private async camposPausa(
+    ticket: Pick<Ticket, 'inicioPausa' | 'minutosPausa'>,
+    idEstadoNuevo: number,
+  ): Promise<Partial<Ticket>> {
+    const pausaNueva = await this.esPausa(idEstadoNuevo);
+    const enPausa = !!ticket.inicioPausa;
+
+    if (pausaNueva && !enPausa) {
+      return { inicioPausa: new Date() };
+    }
+
+    if (!pausaNueva && enPausa) {
+      return {
+        inicioPausa: null,
+        minutosPausa:
+          (ticket.minutosPausa ?? 0) +
+          minutosHabiles(new Date(ticket.inicioPausa as Date), new Date()),
+      };
+    }
+
+    return {};
+  }
+
+  /* Minutos hábiles de atención (sin contar las esperas). */
+  minutosAtencion(ticket: Pick<Ticket, 'fechaCreacion' | 'minutosPausa' | 'inicioPausa' | 'fechaResolucion'>) {
+    const fin = ticket.fechaResolucion ? new Date(ticket.fechaResolucion) : new Date();
+    const total = minutosHabiles(new Date(ticket.fechaCreacion), fin);
+    const pausaActual = ticket.inicioPausa && !ticket.fechaResolucion
+      ? minutosHabiles(new Date(ticket.inicioPausa), fin)
+      : 0;
+    return Math.max(0, total - (ticket.minutosPausa ?? 0) - pausaActual);
+  }
+
+  /*
+   * Reglas de la categoría (las subcategorías heredan de su principal):
+   * urgencia con la que entra el ticket y técnico al que se autoasigna.
+   */
+  private async reglasCategoria(categoria: Categoria) {
+    const padre = categoria.idCategoriaPadre
+      ? (categoria.padre ??
+        (await this.categoriaRepository.findOne({
+          where: { idCategoria: categoria.idCategoriaPadre },
+        })))
+      : null;
+
+    const idPrioridad = categoria.idPrioridad ?? padre?.idPrioridad ?? null;
+
+    let prioridad = idPrioridad
+      ? await this.prioridadRepository.findOne({ where: { idPrioridad } })
+      : null;
+
+    if (!prioridad?.activo) {
+      prioridad =
+        (await this.prioridadRepository.findOne({ where: { nombre: 'Media', activo: true } })) ??
+        null;
+    }
+
+    const idTecnico = categoria.idTecnico ?? padre?.idTecnico ?? null;
+    let tecnico: User | null = null;
+
+    if (idTecnico) {
+      const usuario = await this.userRepository.findOne({ where: { id: idTecnico } });
+      if (usuario?.activo && usuario.idRol && IDS_ROLES_AGENTE.includes(usuario.idRol)) {
+        tecnico = usuario;
+      }
+    }
+
+    return { prioridad, tecnico };
+  }
+
+  /* Bitácora y avisos de la autoasignación al crear el ticket. */
+  private async avisarAutoasignacion(ticket: Ticket, tecnico: User | null, idActor: number | null) {
+    if (!tecnico) {
+      await this.notificarAgentesNuevoTicket(ticket);
+      return;
+    }
+
+    await this.bitacoraService.registrar(
+      ticket.idTicket,
+      null,
+      'Ticket autoasignado',
+      `Se asignó automáticamente a ${tecnico.nombre || tecnico.usuario} según la categoría.`,
+    );
+
+    await this.notificacionesService.crear(
+      tecnico.id,
+      'Nuevo ticket asignado',
+      `Se le asignó automáticamente el ticket ${ticket.codigo}: ${ticket.titulo}.`,
+      ticket.idTicket,
+    );
+
+    await this.notificador.ticketAsignado(ticket.idTicket, idActor);
   }
 
   private async obtenerTicket(idTicket: number): Promise<Ticket> {
@@ -220,20 +361,22 @@ export class TicketsService {
    */
   async create(createTicketDto: CreateTicketDto, idSolicitante: number) {
     const categoria = await this.validarCategoria(createTicketDto.idCategoria);
+    const { prioridad, tecnico } = await this.reglasCategoria(categoria);
+    const correo = createTicketDto.correo?.trim().toLowerCase() || null;
 
     const ticketGuardado = await this.guardarConCodigo({
       titulo: createTicketDto.titulo,
       descripcion: createTicketDto.descripcion,
       impacto: createTicketDto.impacto ?? 'No aplica',
-      urgencia: createTicketDto.urgencia,
+      urgencia: prioridad?.nombre ?? 'Media',
       idSolicitante,
-      correoSolicitante: null,
+      correoSolicitante: correo,
       origen: ORIGEN_PLATAFORMA,
       tokenPublico: null,
-      idTecnico: null,
+      idTecnico: tecnico?.id ?? null,
       idCategoria: createTicketDto.idCategoria,
       idArea: categoria.idArea,
-      idPrioridad: null,
+      idPrioridad: prioridad?.idPrioridad ?? null,
       idEstado: ESTADO.NUEVO,
       fechaCierre: null,
       resolucion: null,
@@ -244,10 +387,10 @@ export class TicketsService {
       ticketGuardado.idTicket,
       idSolicitante,
       'Ticket creado',
-      `Se creó el ticket ${ticketGuardado.codigo} en estado Nuevo.`,
+      `Se creó el ticket ${ticketGuardado.codigo} en estado Nuevo con prioridad ${prioridad?.nombre ?? 'sin definir'}.`,
     );
 
-    await this.notificarAgentesNuevoTicket(ticketGuardado);
+    await this.avisarAutoasignacion(ticketGuardado, tecnico, idSolicitante);
 
     await this.notificador.ticketCreado(ticketGuardado.idTicket);
 
@@ -262,6 +405,7 @@ export class TicketsService {
     archivos: Express.Multer.File[] = [],
   ) {
     const categoria = await this.validarCategoria(dto.idCategoria);
+    const { prioridad, tecnico } = await this.reglasCategoria(categoria);
 
     const correo = dto.correo.trim().toLowerCase();
     const tokenPublico = randomBytes(24).toString('hex');
@@ -270,15 +414,15 @@ export class TicketsService {
       titulo: dto.asunto.trim(),
       descripcion: dto.descripcion.trim(),
       impacto: 'Por definir',
-      urgencia: 'Por definir',
+      urgencia: prioridad?.nombre ?? 'Media',
       idSolicitante: null,
       correoSolicitante: correo,
       origen: ORIGEN_PORTAL,
       tokenPublico,
-      idTecnico: null,
+      idTecnico: tecnico?.id ?? null,
       idCategoria: dto.idCategoria,
       idArea: categoria.idArea,
-      idPrioridad: null,
+      idPrioridad: prioridad?.idPrioridad ?? null,
       idEstado: ESTADO.NUEVO,
       fechaCierre: null,
       resolucion: null,
@@ -300,7 +444,7 @@ export class TicketsService {
       );
     }
 
-    await this.notificarAgentesNuevoTicket(ticketGuardado);
+    await this.avisarAutoasignacion(ticketGuardado, tecnico, null);
 
     await this.notificador.ticketCreado(ticketGuardado.idTicket);
 
@@ -319,8 +463,12 @@ export class TicketsService {
    * Consultas
    * ------------------------------------------------------------------ */
 
+  /* Áreas desactivadas (p. ej. Mercadeo): sus tickets no se muestran ni se cuentan. */
+  private readonly soloAreasActivas = { area: { activo: true } };
+
   async findAll() {
     return this.ticketRepository.find({
+      where: this.soloAreasActivas,
       relations: this.relaciones,
       order: { idTicket: 'DESC' },
     });
@@ -352,7 +500,7 @@ export class TicketsService {
 
   async findByTecnico(idTecnico: number) {
     return this.ticketRepository.find({
-      where: { idTecnico },
+      where: { idTecnico, ...this.soloAreasActivas },
       relations: this.relaciones,
       order: { idTicket: 'DESC' },
     });
@@ -365,7 +513,8 @@ export class TicketsService {
     return this.ticketRepository.find({
       where: {
         idTecnico: IsNull(),
-        idEstado: In(ESTADOS_ABIERTOS),
+        idEstado: In(await this.idsAbiertos()),
+        ...this.soloAreasActivas,
       },
       relations: this.relaciones,
       order: { idTicket: 'DESC' },
@@ -391,7 +540,7 @@ export class TicketsService {
     const agente = await this.obtenerAgenteActivo(idAgente);
     const ticket = await this.obtenerTicket(idTicket);
 
-    if (!ESTADOS_ABIERTOS.includes(ticket.idEstado)) {
+    if (!(await this.esAbierto(ticket.idEstado))) {
       throw new BadRequestException(
         'Solo se pueden tomar tickets abiertos (no resueltos ni cerrados)',
       );
@@ -413,7 +562,11 @@ export class TicketsService {
     const consulta = this.ticketRepository
       .createQueryBuilder()
       .update(Ticket)
-      .set({ idTecnico: idAgente, idEstado: nuevoEstado })
+      .set({
+        idTecnico: idAgente,
+        idEstado: nuevoEstado,
+        ...(await this.camposPausa(ticket, nuevoEstado)),
+      })
       .where('idTicket = :idTicket', { idTicket })
       .andWhere('idEstado = :estadoActual', {
         estadoActual: ticket.idEstado,
@@ -474,19 +627,22 @@ export class TicketsService {
   ) {
     const ticket = await this.obtenerTicket(idTicket);
 
-    if (!ESTADOS_ABIERTOS.includes(ticket.idEstado)) {
+    if (!(await this.esAbierto(ticket.idEstado))) {
       throw new BadRequestException(
         'Un ticket Resuelto o Cerrado no puede reasignarse. Reábralo primero.',
       );
     }
 
+    const destino = (await this.estados()).find((e) => e.idEstado === dto.idEstado);
+
     if (
-      ![ESTADO.EN_REVISION, ESTADO.EN_ATENCION, ESTADO.PENDIENTE].includes(
-        dto.idEstado as 2 | 3 | 4,
-      )
+      !destino ||
+      !destino.activo ||
+      dto.idEstado === ESTADO.NUEVO ||
+      !(await this.esAbierto(dto.idEstado))
     ) {
       throw new BadRequestException(
-        'Desde la asignación solo se puede colocar el ticket En revisión, En atención o Pendiente',
+        'Desde la asignación solo se puede colocar el ticket en un estado abierto (no Nuevo, Resuelto ni Cerrado)',
       );
     }
 
@@ -511,6 +667,7 @@ export class TicketsService {
       idTecnico: dto.idTecnico,
       idPrioridad: dto.idPrioridad,
       idEstado: dto.idEstado,
+      ...(await this.camposPausa(ticket, dto.idEstado)),
     });
 
     await this.bitacoraService.registrar(
@@ -574,7 +731,9 @@ export class TicketsService {
     const estadoActual = ticket.idEstado;
     const estadoNuevo = dto.idEstado;
 
-    if (!NOMBRE_ESTADO[estadoNuevo]) {
+    const destino = (await this.estados()).find((e) => e.idEstado === estadoNuevo);
+
+    if (!destino || !destino.activo) {
       throw new BadRequestException('El estado indicado no es válido');
     }
 
@@ -582,16 +741,19 @@ export class TicketsService {
       throw new BadRequestException('El ticket ya se encuentra en ese estado');
     }
 
-    const transiciones: Record<number, number[]> = {
-      [ESTADO.NUEVO]: [2, 3, 4, 5],
-      [ESTADO.EN_REVISION]: [3, 4, 5],
-      [ESTADO.EN_ATENCION]: [2, 4, 5],
-      [ESTADO.PENDIENTE]: [2, 3, 5],
-      [ESTADO.RESUELTO]: [3, 6],
-      [ESTADO.CERRADO]: [3],
-    };
+    /*
+     * Abierto -> cualquier otro abierto (menos Nuevo) o Resuelto.
+     * Resuelto -> En atención (reabrir) o Cerrado. Cerrado -> En atención.
+     */
+    const abiertos = await this.idsAbiertos();
+    const permitido = abiertos.includes(estadoActual)
+      ? estadoNuevo === ESTADO.RESUELTO ||
+        (abiertos.includes(estadoNuevo) && estadoNuevo !== ESTADO.NUEVO)
+      : estadoActual === ESTADO.RESUELTO
+        ? [ESTADO.EN_ATENCION, ESTADO.CERRADO].includes(estadoNuevo as 3 | 6)
+        : estadoActual === ESTADO.CERRADO && estadoNuevo === ESTADO.EN_ATENCION;
 
-    if (!(transiciones[estadoActual] ?? []).includes(estadoNuevo)) {
+    if (!permitido) {
       throw new BadRequestException(
         `No se permite cambiar de ${this.nombreEstado(estadoActual)} a ${this.nombreEstado(estadoNuevo)}`,
       );
@@ -599,13 +761,8 @@ export class TicketsService {
 
     /* Resolver */
     if (estadoNuevo === ESTADO.RESUELTO) {
-      const resolucion = dto.resolucion?.trim() ?? '';
-
-      if (!resolucion) {
-        throw new BadRequestException(
-          'Debe registrar la solución antes de marcar el ticket como Resuelto',
-        );
-      }
+      /* La descripción de la solución es opcional. */
+      const resolucion = dto.resolucion?.trim() || null;
 
       const idTecnico = ticket.idTecnico ?? idUsuario;
 
@@ -615,13 +772,14 @@ export class TicketsService {
         resolucion,
         fechaResolucion: new Date(),
         fechaCierre: null,
+        ...(await this.camposPausa(ticket, ESTADO.RESUELTO)),
       });
 
       await this.bitacoraService.registrar(
         idTicket,
         idUsuario,
         'Ticket resuelto',
-        `${actor.nombre || actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a Resuelto. Solución: ${resolucion}`,
+        `${actor.nombre || actor.usuario} cambió el estado de ${this.nombreEstado(estadoActual)} a Resuelto.${resolucion ? ` Solución: ${resolucion}` : ''}`,
       );
 
       await this.notificarInterno(
@@ -693,7 +851,10 @@ export class TicketsService {
     }
 
     /* Cambio entre estados abiertos */
-    await this.ticketRepository.update(idTicket, { idEstado: estadoNuevo });
+    await this.ticketRepository.update(idTicket, {
+      idEstado: estadoNuevo,
+      ...(await this.camposPausa(ticket, estadoNuevo)),
+    });
 
     await this.bitacoraService.registrar(
       idTicket,
@@ -816,6 +977,72 @@ export class TicketsService {
     }
 
     return cerrados;
+  }
+
+  /*
+   * Tickets abiertos que superan las horas hábiles de atención (sin contar
+   * las esperas): pasan a prioridad Urgente y se avisa al responsable.
+   */
+  async escalarVencidos(): Promise<number> {
+    const estados = await this.estados();
+    const activos = estados
+      .filter((e) => !e.pausaSla && e.idEstado !== ESTADO.RESUELTO && e.idEstado !== ESTADO.CERRADO)
+      .map((e) => e.idEstado);
+
+    const urgente = await this.prioridadRepository.findOne({
+      where: { activo: true },
+      order: { nivel: 'DESC' },
+    });
+
+    if (!urgente || activos.length === 0) return 0;
+
+    const candidatos = await this.ticketRepository.find({
+      where: {
+        idEstado: In(activos),
+        fechaEscalado: IsNull(),
+        inicioPausa: IsNull(),
+      },
+      order: { idTicket: 'ASC' },
+    });
+
+    let escalados = 0;
+
+    for (const ticket of candidatos) {
+      const minutos = this.minutosAtencion(ticket);
+      if (minutos < MINUTOS_HABILES_MAXIMOS) continue;
+
+      const resultado = await this.ticketRepository.update(
+        { idTicket: ticket.idTicket, fechaEscalado: IsNull() },
+        { idPrioridad: urgente.idPrioridad, fechaEscalado: new Date() },
+      );
+      if (!resultado.affected) continue;
+      escalados++;
+
+      const horas = MINUTOS_HABILES_MAXIMOS / 60;
+
+      await this.bitacoraService.registrar(
+        ticket.idTicket,
+        null,
+        'Escalado a Urgente',
+        `El ticket superó ${horas} horas hábiles sin resolverse y pasó a prioridad ${urgente.nombre}.`,
+      );
+
+      const mensaje = `El ticket ${ticket.codigo}: ${ticket.titulo} superó ${horas} horas hábiles y pasó a ${urgente.nombre}.`;
+
+      if (ticket.idTecnico) {
+        await this.notificarInterno(ticket.idTecnico, null, 'Ticket vencido', mensaje, ticket.idTicket);
+      }
+
+      /* Supervisores y administradores también se enteran. */
+      const responsables = await this.userRepository.find({
+        where: { activo: true, idRol: In([6, 7]) },
+      });
+      for (const r of responsables) {
+        await this.notificarInterno(r.id, ticket.idTecnico ?? null, 'Ticket vencido', mensaje, ticket.idTicket);
+      }
+    }
+
+    return escalados;
   }
 
   private async cerrarPorSolicitante(

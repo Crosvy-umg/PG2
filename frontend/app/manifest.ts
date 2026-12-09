@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/Tickets/',
     display: 'standalone',
     orientation: 'any',
-    background_color: '#F5F6F8',
-    theme_color: '#1F4697',
+    background_color: '#f4f6f9',
+    theme_color: '#1d4ed8',
     lang: 'es',
     icons: [
       { src: '/Tickets/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

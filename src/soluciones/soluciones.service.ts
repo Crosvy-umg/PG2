@@ -12,9 +12,12 @@ import { Brackets, Repository } from 'typeorm';
 import { unlink } from 'fs/promises';
 
 import { Solucion } from './entities/solucion.entity';
+import { CarpetaSolucion } from './entities/carpeta-solucion.entity';
 import {
+  CarpetaSolucionDto,
   CreateSolucionDto,
   ReemplazarDocumentoDto,
+  UpdateCarpetaSolucionDto,
   UpdateSolucionDto,
 } from './dto/solucion.dto';
 import { Categoria } from '../categorias/entities/categoria.entity';
@@ -59,7 +62,81 @@ export class SolucionesService {
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+
+    @InjectRepository(CarpetaSolucion)
+    private readonly carpetaRepository: Repository<CarpetaSolucion>,
   ) {}
+
+  /* ------------------------------------------------------------ carpetas */
+
+  async listarCarpetas() {
+    const carpetas = await this.carpetaRepository.find({ order: { nombre: 'ASC' } });
+    const conteos = await this.solucionRepository
+      .createQueryBuilder('s')
+      .select('s.idCarpeta', 'idCarpeta')
+      .addSelect('COUNT(s.idSolucion)', 'total')
+      .where('s.activo = 1')
+      .andWhere('s.idCarpeta IS NOT NULL')
+      .groupBy('s.idCarpeta')
+      .getRawMany();
+    const mapa = new Map(conteos.map((c) => [Number(c.idCarpeta), Number(c.total) || 0]));
+    return carpetas.map((c) => ({ ...c, total: mapa.get(c.idCarpeta) ?? 0 }));
+  }
+
+  private async nombreLibre(nombre: string, excepto?: number) {
+    const existe = await this.carpetaRepository
+      .createQueryBuilder('c')
+      .where('LOWER(c.nombre) = LOWER(:nombre)', { nombre })
+      .getOne();
+    if (existe && existe.idCarpeta !== excepto) {
+      throw new BadRequestException(`Ya existe una carpeta llamada "${nombre}"`);
+    }
+  }
+
+  async crearCarpeta(dto: CarpetaSolucionDto, idUsuario: number) {
+    const nombre = dto.nombre.trim();
+    await this.nombreLibre(nombre);
+    return this.carpetaRepository.save(
+      this.carpetaRepository.create({
+        nombre,
+        descripcion: dto.descripcion?.trim() || null,
+        color: dto.color ?? null,
+        idUsuario,
+      }),
+    );
+  }
+
+  async actualizarCarpeta(idCarpeta: number, dto: UpdateCarpetaSolucionDto) {
+    const carpeta = await this.carpetaRepository.findOne({ where: { idCarpeta } });
+    if (!carpeta) throw new NotFoundException('La carpeta no existe');
+
+    if (dto.nombre !== undefined) {
+      const nombre = dto.nombre.trim();
+      await this.nombreLibre(nombre, idCarpeta);
+      carpeta.nombre = nombre;
+    }
+    if (dto.descripcion !== undefined) carpeta.descripcion = dto.descripcion.trim() || null;
+    if (dto.color !== undefined) carpeta.color = dto.color;
+
+    return this.carpetaRepository.save(carpeta);
+  }
+
+  /* Elimina la carpeta; sus soluciones pasan a "Sin carpeta". */
+  async eliminarCarpeta(idCarpeta: number) {
+    const carpeta = await this.carpetaRepository.findOne({ where: { idCarpeta } });
+    if (!carpeta) throw new NotFoundException('La carpeta no existe');
+
+    const { affected } = await this.solucionRepository.update({ idCarpeta }, { idCarpeta: null });
+    await this.carpetaRepository.delete(idCarpeta);
+
+    return { idCarpeta, eliminada: true, solucionesMovidas: affected ?? 0 };
+  }
+
+  private async validarCarpeta(idCarpeta: number | null | undefined) {
+    if (!idCarpeta) return;
+    const existe = await this.carpetaRepository.exists({ where: { idCarpeta } });
+    if (!existe) throw new BadRequestException('La carpeta seleccionada no existe');
+  }
 
   private async cargarLector(lector: LectorSolucion): Promise<Lector> {
     const usuario = await this.userRepository.findOne({
@@ -140,6 +217,7 @@ export class SolucionesService {
       .leftJoinAndSelect('s.area', 'area')
       .leftJoinAndSelect('s.categoria', 'categoria')
       .leftJoinAndSelect('categoria.padre', 'padre')
+      .leftJoinAndSelect('s.carpeta', 'carpeta')
       .leftJoin('s.usuario', 'usuario')
       .addSelect(['usuario.id', 'usuario.usuario']);
   }
@@ -226,6 +304,7 @@ export class SolucionesService {
 
     try {
       await this.validarClasificacion(dto.idArea, dto.idCategoria);
+      await this.validarCarpeta(dto.idCarpeta);
     } catch (error) {
       await unlink(archivo.path).catch(() => undefined);
       throw error;
@@ -237,6 +316,7 @@ export class SolucionesService {
         descripcion: dto.descripcion?.trim() || null,
         idArea: dto.idArea,
         idCategoria: dto.idCategoria ?? null,
+        idCarpeta: dto.idCarpeta ?? null,
         nombreOriginal: archivo.originalname,
         nombreArchivo: archivo.filename,
         tipoMime: archivo.mimetype,
@@ -278,9 +358,11 @@ export class SolucionesService {
           : solucion.idCategoria;
 
     await this.validarClasificacion(idArea, idCategoria);
+    await this.validarCarpeta(dto.idCarpeta);
 
     await this.solucionRepository.update(idSolucion, {
       titulo: dto.titulo?.trim() ?? solucion.titulo,
+      idCarpeta: dto.idCarpeta !== undefined ? dto.idCarpeta : solucion.idCarpeta,
       descripcion:
         dto.descripcion !== undefined
           ? dto.descripcion.trim() || null
@@ -386,12 +468,14 @@ export class SolucionesService {
 
     try {
       await this.validarClasificacion(idArea, idCategoria);
+      await this.validarCarpeta(dto.idCarpeta);
     } catch (error) {
       await unlink(archivo.path).catch(() => undefined);
       throw error;
     }
 
     await this.solucionRepository.update(idSolucion, {
+      ...(dto.idCarpeta !== undefined ? { idCarpeta: dto.idCarpeta } : {}),
       titulo: dto.titulo?.trim() || actual.titulo,
       descripcion:
         dto.descripcion !== undefined

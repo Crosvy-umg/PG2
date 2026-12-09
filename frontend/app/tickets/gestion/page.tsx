@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'next/navigation';
 
 import AppShell from '../../../components/AppShell';
+import Paginacion, { paginar } from '../../../components/Paginacion';
 
 import { rutaCategoria } from '../../../lib/categoria';
 import { nombreVisible } from '../../../lib/nombreVisible';
@@ -93,6 +94,9 @@ export default function GestionTicketsPage() {
 
   const [perfil, setPerfil] =
     useState<Perfil | null>(null);
+
+  const [paginaGestionados, setPaginaGestionados] =
+    useState(1);
 
   const [tickets, setTickets] =
     useState<Ticket[]>([]);
@@ -455,7 +459,7 @@ export default function GestionTicketsPage() {
   ) {
     switch (idEstado) {
       case 1:
-        return 'bg-blue-50 text-[#1F4697]';
+        return 'bg-blue-50 text-[#1d4ed8]';
 
       case 2:
         return 'bg-violet-50 text-violet-700';
@@ -487,8 +491,8 @@ export default function GestionTicketsPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
-        <p className="text-[#61605E]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9]">
+        <p className="text-[#64748b]">
           Cargando tickets...
         </p>
       </main>
@@ -519,19 +523,24 @@ export default function GestionTicketsPage() {
         ),
     );
 
+  const paginaG = paginar(
+    ticketsGestionados,
+    paginaGestionados,
+  );
+
   return (
     <AppShell perfil={perfil}>
       <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-8">
-          <p className="mb-1 text-sm font-semibold text-[#EC2328]">
+          <p className="mb-1 text-sm font-semibold text-[#dc2626]">
             Gestión de tickets
           </p>
 
-          <h1 className="text-2xl font-bold text-[#1F4697] sm:text-3xl">
+          <h1 className="text-2xl font-bold text-[#1d4ed8] sm:text-3xl">
             Asignación de tickets
           </h1>
 
-          <p className="mt-2 text-[#61605E]">
+          <p className="mt-2 text-[#64748b]">
             Asigne técnico y prioridad a
             los incidentes nuevos para
             iniciar su atención.
@@ -552,11 +561,11 @@ export default function GestionTicketsPage() {
 
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[#1F4697]">
+            <h2 className="text-xl font-bold text-[#1d4ed8]">
               Tickets pendientes de asignación
             </h2>
 
-            <p className="mt-1 text-sm text-[#61605E]">
+            <p className="mt-1 text-sm text-[#64748b]">
               Seleccione el técnico y la
               prioridad para iniciar la
               atención.
@@ -564,11 +573,11 @@ export default function GestionTicketsPage() {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-2 shadow-sm">
-            <p className="text-xs text-[#61605E]">
+            <p className="text-xs text-[#64748b]">
               Pendientes
             </p>
 
-            <p className="text-xl font-bold text-[#EC2328]">
+            <p className="text-xl font-bold text-[#dc2626]">
               {
                 ticketsPendientes.length
               }
@@ -581,12 +590,12 @@ export default function GestionTicketsPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
             <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-green-500" />
 
-            <p className="font-semibold text-[#1F4697]">
+            <p className="font-semibold text-[#1d4ed8]">
               No hay tickets pendientes de
               asignación.
             </p>
 
-            <p className="mt-2 text-sm text-[#61605E]">
+            <p className="mt-2 text-sm text-[#64748b]">
               Todos los tickets nuevos ya
               cuentan con atención asignada.
             </p>
@@ -599,13 +608,13 @@ export default function GestionTicketsPage() {
                   key={ticket.idTicket}
                   className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
                 >
-                  <div className="h-1 bg-[#EC2328]" />
+                  <div className="h-1 bg-[#dc2626]" />
 
                   <div className="p-6">
                     <div className="flex flex-col justify-between gap-6 lg:flex-row">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-3">
-                          <h3 className="text-xl font-bold text-[#1F4697]">
+                          <h3 className="text-xl font-bold text-[#1d4ed8]">
                             {ticket.codigo}
                           </h3>
 
@@ -625,7 +634,7 @@ export default function GestionTicketsPage() {
                           {ticket.titulo}
                         </h4>
 
-                        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#61605E]">
+                        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#64748b]">
                           {
                             ticket.descripcion
                           }
@@ -633,7 +642,7 @@ export default function GestionTicketsPage() {
 
                         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                           <div className="rounded-lg bg-slate-50 px-4 py-3">
-                            <p className="text-xs text-[#61605E]">
+                            <p className="text-xs text-[#64748b]">
                               Solicitante
                             </p>
 
@@ -646,7 +655,7 @@ export default function GestionTicketsPage() {
                           </div>
 
                           <div className="rounded-lg bg-slate-50 px-4 py-3">
-                            <p className="text-xs text-[#61605E]">
+                            <p className="text-xs text-[#64748b]">
                               Categoría
                             </p>
 
@@ -659,7 +668,7 @@ export default function GestionTicketsPage() {
 
 
                           <div className="rounded-lg bg-slate-50 px-4 py-3">
-                            <p className="text-xs text-[#61605E]">
+                            <p className="text-xs text-[#64748b]">
                               Urgencia
                             </p>
 
@@ -681,11 +690,11 @@ export default function GestionTicketsPage() {
 
                       <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-5 lg:w-80">
                         <div className="mb-5">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-[#EC2328]">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#dc2626]">
                             Atención
                           </p>
 
-                          <h4 className="mt-1 text-lg font-bold text-[#1F4697]">
+                          <h4 className="mt-1 text-lg font-bold text-[#1d4ed8]">
                             Asignar ticket
                           </h4>
                         </div>
@@ -711,7 +720,7 @@ export default function GestionTicketsPage() {
                                 .value,
                             )
                           }
-                          className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                          className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                         >
                           <option value="">
                             Seleccione un técnico
@@ -754,7 +763,7 @@ export default function GestionTicketsPage() {
                                 .value,
                             )
                           }
-                          className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                          className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                         >
                           <option value="">
                             Seleccione una prioridad
@@ -781,11 +790,11 @@ export default function GestionTicketsPage() {
                         </select>
 
                         <div className="mb-5 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3">
-                          <p className="text-xs text-[#61605E]">
+                          <p className="text-xs text-[#64748b]">
                             Estado al asignar
                           </p>
 
-                          <p className="mt-1 font-semibold text-[#1F4697]">
+                          <p className="mt-1 font-semibold text-[#1d4ed8]">
                             En atención
                           </p>
                         </div>
@@ -801,7 +810,7 @@ export default function GestionTicketsPage() {
                             procesando ===
                             ticket.idTicket
                           }
-                          className="w-full rounded-lg bg-[#1F4697] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
+                          className="w-full rounded-lg bg-[#1d4ed8] px-4 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400"
                         >
                           {procesando ===
                           ticket.idTicket
@@ -820,22 +829,22 @@ export default function GestionTicketsPage() {
         <div className="mt-12">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-[#1F4697]">
+              <h2 className="text-xl font-bold text-[#1d4ed8]">
                 Tickets gestionados
               </h2>
 
-              <p className="mt-1 text-sm text-[#61605E]">
+              <p className="mt-1 text-sm text-[#64748b]">
                 Tickets que ya fueron
                 asignados o atendidos.
               </p>
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-white px-4 py-2 shadow-sm">
-              <p className="text-xs text-[#61605E]">
+              <p className="text-xs text-[#64748b]">
                 Gestionados
               </p>
 
-              <p className="text-xl font-bold text-[#1F4697]">
+              <p className="text-xl font-bold text-[#1d4ed8]">
                 {
                   ticketsGestionados.length
                 }
@@ -846,7 +855,7 @@ export default function GestionTicketsPage() {
           {ticketsGestionados.length ===
           0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <p className="text-[#61605E]">
+              <p className="text-[#64748b]">
                 No hay tickets gestionados.
               </p>
             </div>
@@ -856,34 +865,34 @@ export default function GestionTicketsPage() {
                 <table className="w-full text-left">
                   <thead className="border-b border-slate-200 bg-slate-50">
                     <tr>
-                      <th className="px-5 py-4 text-sm font-semibold text-[#1F4697]">
+                      <th className="px-5 py-4 text-sm font-semibold text-[#1d4ed8]">
                         Código
                       </th>
 
-                      <th className="px-5 py-4 text-sm font-semibold text-[#1F4697]">
+                      <th className="px-5 py-4 text-sm font-semibold text-[#1d4ed8]">
                         Título
                       </th>
 
-                      <th className="px-5 py-4 text-sm font-semibold text-[#1F4697]">
+                      <th className="px-5 py-4 text-sm font-semibold text-[#1d4ed8]">
                         Técnico
                       </th>
 
-                      <th className="px-5 py-4 text-sm font-semibold text-[#1F4697]">
+                      <th className="px-5 py-4 text-sm font-semibold text-[#1d4ed8]">
                         Prioridad
                       </th>
 
-                      <th className="px-5 py-4 text-sm font-semibold text-[#1F4697]">
+                      <th className="px-5 py-4 text-sm font-semibold text-[#1d4ed8]">
                         Estado
                       </th>
 
-                      <th className="px-5 py-4 text-sm font-semibold text-[#1F4697]">
+                      <th className="px-5 py-4 text-sm font-semibold text-[#1d4ed8]">
                         Acciones
                       </th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    {ticketsGestionados.map(
+                    {paginaG.items.map(
                       (ticket) => (
                         <tr
                           key={
@@ -891,7 +900,7 @@ export default function GestionTicketsPage() {
                           }
                           className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0"
                         >
-                          <td className="whitespace-nowrap px-5 py-4 font-bold text-[#1F4697]">
+                          <td className="whitespace-nowrap px-5 py-4 font-bold text-[#1d4ed8]">
                             {
                               ticket.codigo
                             }
@@ -936,7 +945,7 @@ export default function GestionTicketsPage() {
                                   `/tickets/${ticket.idTicket}`,
                                 )
                               }
-                              className="rounded-lg bg-[#1F4697] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-900"
+                              className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-900"
                             >
                               Ver detalle
                             </button>
@@ -949,6 +958,12 @@ export default function GestionTicketsPage() {
               </div>
             </div>
           )}
+
+          <Paginacion
+            paginaActual={paginaG.paginaActual}
+            totalPaginas={paginaG.totalPaginas}
+            onCambiar={setPaginaGestionados}
+          />
         </div>
       </section>
     </AppShell>

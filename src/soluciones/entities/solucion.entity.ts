@@ -12,6 +12,7 @@ import {
 import { Area } from '../../areas/entities/area.entity';
 import { Categoria } from '../../categorias/entities/categoria.entity';
 import { User } from '../../users/entities/user.entity';
+import { CarpetaSolucion } from './carpeta-solucion.entity';
 
 /*
  * Documento de solución (PDF, Word...) para que los
@@ -53,6 +54,14 @@ export class Solucion {
   @ManyToOne(() => Categoria, { nullable: true })
   @JoinColumn({ name: 'idCategoria' })
   categoria: Categoria | null;
+
+  /* Carpeta donde se guarda (null = sin carpeta). */
+  @Column({ type: 'int', nullable: true })
+  idCarpeta: number | null;
+
+  @ManyToOne(() => CarpetaSolucion, { nullable: true })
+  @JoinColumn({ name: 'idCarpeta' })
+  carpeta: CarpetaSolucion | null;
 
   @Column({ type: TIPO_TEXTO, length: 255 })
   nombreOriginal: string;

@@ -54,6 +54,10 @@ export class AuthService {
    * 1) Usuario y contraseña propios de la plataforma.
    * 2) Si no coinciden, código y contraseña de Comercial 360 (MASTERAUTO).
    */
+  correoDe(idUsuario: number) {
+    return this.usersService.correoDe(idUsuario);
+  }
+
   async login(loginDto: LoginDto, ip = '') {
     const clave = this.claveIntento(loginDto.usuario, ip);
     this.verificarBloqueo(clave);

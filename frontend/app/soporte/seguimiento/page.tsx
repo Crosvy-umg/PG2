@@ -151,7 +151,7 @@ function Seguimiento() {
   }
 
   if (cargando) {
-    return <p className="mt-10 text-center text-[#61605E]">Cargando...</p>;
+    return <p className="mt-10 text-center text-[#64748b]">Cargando...</p>;
   }
 
   if (!ticket) {
@@ -160,7 +160,7 @@ function Seguimiento() {
         <p className="font-medium text-red-700">{mensaje}</p>
         <Link
           href="/soporte"
-          className="mt-4 inline-block font-semibold text-[#1F4697] hover:underline"
+          className="mt-4 inline-block font-semibold text-[#1d4ed8] hover:underline"
         >
           Crear un nuevo ticket
         </Link>
@@ -173,8 +173,8 @@ function Seguimiento() {
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-[#EC2328]">{ticket.codigo}</p>
-            <h1 className="mt-1 text-2xl font-bold text-[#1F4697]">
+            <p className="text-sm font-semibold text-[#dc2626]">{ticket.codigo}</p>
+            <h1 className="mt-1 text-2xl font-bold text-[#1d4ed8]">
               {ticket.asunto}
             </h1>
           </div>
@@ -189,25 +189,25 @@ function Seguimiento() {
 
         <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-[#61605E]">Área</dt>
+            <dt className="text-xs text-[#64748b]">Área</dt>
             <dd className="font-semibold text-slate-900">
               {[ticket.area, ticket.categoria].filter(Boolean).join(' › ') || '—'}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#61605E]">Responsable</dt>
+            <dt className="text-xs text-[#64748b]">Responsable</dt>
             <dd className="font-semibold text-slate-900">
               {ticket.responsable ?? 'Pendiente de asignar'}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#61605E]">Creado</dt>
+            <dt className="text-xs text-[#64748b]">Creado</dt>
             <dd className="font-semibold text-slate-900">
               {formatearFecha(ticket.fechaCreacion)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#61605E]">Última actualización</dt>
+            <dt className="text-xs text-[#64748b]">Última actualización</dt>
             <dd className="font-semibold text-slate-900">
               {formatearFecha(ticket.fechaActualizacion)}
             </dd>
@@ -215,7 +215,7 @@ function Seguimiento() {
         </dl>
 
         <div className="mt-6">
-          <p className="text-xs text-[#61605E]">Descripción</p>
+          <p className="text-xs text-[#64748b]">Descripción</p>
           <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-800">
             {ticket.descripcion}
           </p>
@@ -223,7 +223,7 @@ function Seguimiento() {
 
         {ticket.adjuntos.length > 0 && (
           <div className="mt-6">
-            <p className="text-xs text-[#61605E]">Archivos enviados</p>
+            <p className="text-xs text-[#64748b]">Archivos enviados</p>
             <ul className="mt-1 list-inside list-disc text-sm text-slate-800">
               {ticket.adjuntos.map((a, i) => (
                 <li key={`${a.nombre}-${i}`}>{a.nombre}</li>
@@ -234,12 +234,16 @@ function Seguimiento() {
       </div>
 
 
-      {ticket.resolucion && (
+      {(ticket.resolucion || ticket.idEstado === 5) && (
         <div className="rounded-xl border border-green-200 bg-green-50 p-6">
-          <h2 className="font-bold text-green-900">Solución registrada</h2>
-          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-green-900">
-            {ticket.resolucion}
-          </p>
+          <h2 className="font-bold text-green-900">
+            {ticket.resolucion ? 'Solución registrada' : 'Ticket resuelto'}
+          </h2>
+          {ticket.resolucion && (
+            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-green-900">
+              {ticket.resolucion}
+            </p>
+          )}
 
           {ticket.idEstado === 5 && (
             <div className="mt-5">
@@ -277,13 +281,13 @@ function Seguimiento() {
                     onChange={(e) => setMotivo(e.target.value)}
                     maxLength={1000}
                     placeholder="Explique qué sigue fallando..."
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-[#1F4697] focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-blue-100"
                   />
                   <button
                     type="button"
                     onClick={() => accion('reabrir')}
                     disabled={procesando}
-                    className="mt-3 rounded-lg bg-[#EC2328] px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                    className="mt-3 rounded-lg bg-[#dc2626] px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
                   >
                     {procesando ? 'Enviando...' : 'Reabrir ticket'}
                   </button>
@@ -307,12 +311,12 @@ function Seguimiento() {
       )}
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <h2 className="font-bold text-[#1F4697]">Historial</h2>
+        <h2 className="font-bold text-[#1d4ed8]">Historial</h2>
         <ol className="mt-4 space-y-3 border-l-2 border-slate-200 pl-4">
           {ticket.historial.map((h, i) => (
             <li key={i} className="text-sm">
               <p className="font-semibold text-slate-900">{h.accion}</p>
-              <p className="text-xs text-[#61605E]">{formatearFecha(h.fecha)}</p>
+              <p className="text-xs text-[#64748b]">{formatearFecha(h.fecha)}</p>
             </li>
           ))}
         </ol>
@@ -337,7 +341,7 @@ export default function SeguimientoPublicoPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/soporte"
-              className="text-sm font-semibold text-[#1F4697] hover:underline"
+              className="text-sm font-semibold text-[#1d4ed8] hover:underline"
             >
               Nuevo ticket
             </Link>
@@ -347,12 +351,12 @@ export default function SeguimientoPublicoPage() {
       </header>
 
       <section className="mx-auto max-w-3xl px-4 py-8">
-        <p className="text-sm font-semibold text-[#EC2328]">
+        <p className="text-sm font-semibold text-[#dc2626]">
           Seguimiento de ticket
         </p>
         <Suspense
           fallback={
-            <p className="mt-10 text-center text-[#61605E]">Cargando...</p>
+            <p className="mt-10 text-center text-[#64748b]">Cargando...</p>
           }
         >
           <Seguimiento />

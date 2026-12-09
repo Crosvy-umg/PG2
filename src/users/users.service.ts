@@ -225,6 +225,15 @@ export class UsersService {
     });
   }
 
+  /* Correo registrado del usuario (para sugerirlo al crear un ticket). */
+  async correoDe(idUsuario: number): Promise<string | null> {
+    const usuario = await this.userRepository.findOne({
+      where: { id: idUsuario },
+      select: { id: true, correo: true },
+    });
+    return usuario?.correo ?? null;
+  }
+
   async findByUsername(usuario: string) {
     return this.userRepository.findOne({
       where: {

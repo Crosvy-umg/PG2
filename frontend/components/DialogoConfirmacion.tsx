@@ -60,7 +60,7 @@ export function useConfirmacion(): [
             autoFocus
             onClick={() => cerrar(true)}
             className={`rounded-lg px-4 py-2 text-sm font-semibold text-white ${
-              opciones.peligro ? 'bg-[#EC2328] hover:bg-red-700' : 'bg-[#1F4697] hover:bg-blue-900'
+              opciones.peligro ? 'bg-[#dc2626] hover:bg-red-700' : 'bg-[#1d4ed8] hover:bg-blue-900'
             }`}
           >
             {opciones.textoConfirmar ?? 'Confirmar'}

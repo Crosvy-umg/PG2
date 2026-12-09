@@ -17,13 +17,85 @@ import {
   Ticket,
 } from '../tickets/entities/ticket.entity';
 
+import { Estado } from '../estados/entities/estado.entity';
+
+import {
+  MINUTOS_HABILES_MAXIMOS,
+  minutosHabiles,
+} from '../common/horario-habil';
+
+
+/* Excluye tickets de áreas desactivadas. */
+const AREAS_ACTIVAS =
+  'ticket.idArea IN (SELECT ar.idArea FROM areas ar WHERE ar.activo = 1)';
+
 @Injectable()
 export class AnaliticaService {
   constructor(
     @InjectRepository(Ticket)
     private readonly ticketRepository:
       Repository<Ticket>,
+
+    @InjectRepository(Estado)
+    private readonly estadoRepository:
+      Repository<Estado>,
   ) {}
+
+  /*
+   * Minutos hábiles de atención: desde la creación hasta la resolución
+   * (o ahora), sin contar el tiempo en estados de espera.
+   */
+  private minutosAtencion(t: Pick<Ticket, 'fechaCreacion' | 'fechaResolucion' | 'minutosPausa' | 'inicioPausa'>) {
+    const fin = t.fechaResolucion ? new Date(t.fechaResolucion) : new Date();
+    const total = minutosHabiles(new Date(t.fechaCreacion), fin);
+    const pausaActual = t.inicioPausa && !t.fechaResolucion ? minutosHabiles(new Date(t.inicioPausa), fin) : 0;
+    return Math.max(0, total - (t.minutosPausa ?? 0) - pausaActual);
+  }
+
+  /*
+   * Situación actual, sin importar el período:
+   * tickets sin resolver, sin responsable y con más de 3 horas hábiles.
+   */
+  async obtenerAlertas() {
+    const estados = await this.estadoRepository.find();
+    const pausa = new Set(estados.filter((e) => e.pausaSla).map((e) => e.idEstado));
+
+    const abiertos = await this.ticketRepository
+      .createQueryBuilder('ticket')
+      .select([
+        'ticket.idTicket',
+        'ticket.idEstado',
+        'ticket.idTecnico',
+        'ticket.fechaCreacion',
+        'ticket.fechaResolucion',
+        'ticket.minutosPausa',
+        'ticket.inicioPausa',
+      ])
+      .where('ticket.idEstado NOT IN (5, 6)')
+      .andWhere(AREAS_ACTIVAS)
+      .getMany();
+
+    let enEspera = 0;
+    let vencidos = 0;
+    let sinAsignar = 0;
+
+    for (const t of abiertos) {
+      if (t.idTecnico == null) sinAsignar++;
+      if (pausa.has(t.idEstado)) {
+        enEspera++;
+        continue;
+      }
+      if (this.minutosAtencion(t) >= MINUTOS_HABILES_MAXIMOS) vencidos++;
+    }
+
+    return {
+      sinResolver: abiertos.length,
+      enEspera,
+      sinAsignar,
+      vencidos,
+      limiteHoras: MINUTOS_HABILES_MAXIMOS / 60,
+    };
+  }
 
   private esFechaValida(
     fecha: string,
@@ -135,6 +207,9 @@ export class AnaliticaService {
       desde,
       hasta,
     );
+
+    /* No se toman en cuenta las áreas desactivadas (p. ej. Mercadeo). */
+    queryBuilder.andWhere(AREAS_ACTIVAS);
 
     if (desde) {
       queryBuilder.andWhere(
@@ -1038,6 +1113,28 @@ export class AnaliticaService {
         )
         .getRawOne();
 
+    const queryHabiles = this.ticketRepository
+      .createQueryBuilder('ticket')
+      .select([
+        'ticket.idTicket',
+        'ticket.fechaCreacion',
+        'ticket.fechaResolucion',
+        'ticket.minutosPausa',
+        'ticket.inicioPausa',
+      ])
+      .andWhere('ticket.fechaResolucion IS NOT NULL');
+
+    this.aplicarFiltroFechas(queryHabiles, desde, hasta);
+
+    const resueltosPeriodo = await queryHabiles.getMany();
+
+    const promedioResolucionHabilMinutos = resueltosPeriodo.length
+      ? Math.round(
+          resueltosPeriodo.reduce((a, t) => a + this.minutosAtencion(t), 0) /
+            resueltosPeriodo.length,
+        )
+      : 0;
+
     const promedioResolucionMinutos =
       Number(
         Number(
@@ -1132,6 +1229,8 @@ export class AnaliticaService {
         ),
 
       promedioCierreMinutos,
+
+      promedioResolucionHabilMinutos,
 
       promedioCierreHoras:
         Number(
